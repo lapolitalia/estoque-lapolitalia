@@ -131,7 +131,7 @@ function configurar() {
 }
 
 function mostrarLinkDeConexao() {
-  var url = ScriptApp.getService().getUrl();
+  var url = (ScriptApp.getService().getUrl() || '').replace(/\/dev$/, '/exec');
   if (!url) { Logger.log('Faça primeiro: Implantar > Nova implantação > App da Web.'); return; }
   var k = PropertiesService.getScriptProperties().getProperty('CHAVE');
   var cod = Utilities.base64EncodeWebSafe(JSON.stringify({ u: url, k: k })).replace(/=+$/, '');
