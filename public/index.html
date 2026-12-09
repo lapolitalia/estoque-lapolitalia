@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estoque e etiquetas · Lapolitália</title>
+<meta name="theme-color" content="#c4161c">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estoque">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top"><h1>Estoque e etiquetas</h1><span id="emp">Lapolitália</span><span class="sp"></span><span id="sync" class="sync" title="Situação da conexão"></span><button type="button" id="quem" class="quem">Quem está usando?</button></div>
+  <nav id="nav">
+    <a href="#etiquetar">Etiquetar</a><a href="#validades">Validades</a><a href="#contagem">Contagem</a><a href="#estoque">Estoque</a><a href="#produtos">Produtos</a><a href="#ajustes">Ajustes</a>
+  </nav>
+</header>
+<main>
+  <div class="banner" id="banner">Carregando dados…</div>
+
+  <section class="view" id="v-etiquetar">
+    <div class="grid">
+      <form class="card" id="fE" autocomplete="off">
+        <h2>Nova etiqueta</h2>
+        <label>Tipo de entrada</label>
+        <div class="seg" id="eOri"><button type="button" data-o="producao">Produção / manipulação</button><button type="button" data-o="recebimento">Recebimento</button></div>
+        <label for="eProd">Produto</label>
+        <select id="eProd"></select>
+        <label>Conservação</label>
+        <div class="seg" id="eCons"></div>
+        <div class="row">
+          <div><label for="eQtd">Quantidade</label><input id="eQtd" inputmode="decimal" placeholder="ex.: 2,5"></div>
+          <div><label for="eUn">Unidade</label><select id="eUn"><option>kg</option><option>g</option><option>un</option><option>L</option><option>porções</option><option>pote</option></select></div>
+          <div><label for="eCop">Nº de etiquetas</label><input id="eCop" type="number" min="1" max="200" value="1"></div>
+        </div>
+        <div class="row">
+          <div><label for="eMan" id="eManL">Manipulação</label><input id="eMan" type="datetime-local"></div>
+          <div><label for="eVal">Validade</label><input id="eVal" type="datetime-local"></div>
+        </div>
+        <div class="row">
+          <div><label for="eLote">Lote</label><input id="eLote"></div>
+          <div><label for="eResp">Responsável</label><input id="eResp" list="respL"><datalist id="respL"></datalist></div>
+        </div>
+        <details id="eMais"><summary style="cursor:pointer;margin-top:12px;font-weight:600">Dados do fornecedor (recebimento e insumos abertos)</summary>
+          <div class="row">
+            <div><label for="eForn">Marca / fornecedor</label><input id="eForn"></div>
+            <div><label for="eSif">SIF / registro</label><input id="eSif"></div>
+            <div><label for="eVo">Validade original</label><input id="eVo" type="date"></div>
+            <div><label for="eNf">Nota fiscal</label><input id="eNf" inputmode="numeric"></div>
+          </div>
+        </details>
+        <label for="eObs">Observação (opcional)</label><input id="eObs" placeholder="ex.: contém glúten, sem lactose">
+        <div class="acts">
+          <button class="pri" type="submit">Salvar e baixar PDF</button>
+          <button type="button" id="eSo">Só salvar no estoque</button>
+        </div>
+        <p class="note">Cada etiqueta vira um item no estoque, com código próprio. Ao usar ou descartar, dê baixa pelo código ou na lista de validades.</p>
+      </form>
+      <div class="pv">
+        <div class="roll"><div class="paper" id="prev"></div></div>
+        <p class="note" id="prevInfo"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-validades">
+    <h2>Validades</h2>
+    <div class="tiles" id="vTiles"></div>
+    <form class="scan" id="fScan"><input id="scan" placeholder="Digite ou leia o código da etiqueta para dar baixa" aria-label="Código da etiqueta"><button type="button" class="cam" data-cam="scan">Ler com a câmera</button><button class="pri">Baixar</button></form>
+    <div class="seg" id="vFil" style="margin-bottom:10px"></div>
+    <div class="row" style="max-width:640px"><div><label for="vGrp">Grupo</label><select id="vGrp"></select></div><div><label for="vAte">Vence até (data)</label><input id="vAte" type="date"></div></div>
+    <div class="bulk" id="vBulk" hidden><b id="vSelN"></b><button type="button" class="sm" data-b="pdf">Reimprimir</button><button type="button" class="sm" data-b="usado">Usado</button><button type="button" class="sm" data-b="descartado">Descartado</button><span id="vBulkX" style="display:contents"></span><button type="button" class="sm" data-b="excluir">Excluir</button><button type="button" class="sm" data-b="limpar">Limpar seleção</button></div>
+    <div id="vList"></div>
+  </section>
+
+  <section class="view" id="v-contagem">
+    <h2>Contagem de estoque</h2>
+    <div id="cBox"></div>
+  </section>
+
+  <section class="view" id="v-estoque">
+    <h2>Estoque por produto</h2>
+    <div class="tiles" id="sTiles"></div>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0 0 12px"><input type="checkbox" id="sCtl" style="width:22px;min-height:22px"> Mostrar só os itens controlados</label>
+    <div class="acts" style="margin:0 0 14px"><button id="cpCompra">Copiar lista de compras</button><button id="csv">Baixar planilha (CSV)</button></div>
+    <div id="sTab"></div>
+    <h3>Entradas (últimos 30 dias)</h3>
+    <div class="acts" style="margin:0 0 10px"><select id="enOri" style="max-width:240px" aria-label="Tipo de entrada"><option value="">Todas as entradas</option><option value="producao">Produção</option><option value="recebimento">Recebimento</option></select><button id="enCsv">Baixar entradas (CSV)</button></div>
+    <div id="enTab"></div>
+    <h3>Últimas baixas</h3>
+    <div id="hTab"></div>
+  </section>
+
+  <section class="view" id="v-produtos">
+    <div class="grid">
+      <div><h2>Produtos</h2><input id="pBusca" placeholder="Buscar produto" style="margin-bottom:12px" aria-label="Buscar produto"><div id="pTab"></div></div>
+      <form class="card" id="fP" autocomplete="off">
+        <h2 id="pTit">Novo produto</h2>
+        <label for="pNome">Nome</label><input id="pNome" required>
+        <div class="row">
+          <div><label for="pGrp">Grupo</label><input id="pGrp" list="grpL" placeholder="ex.: Massas, Molhos, Bolos"><datalist id="grpL"></datalist></div>
+          <div><label for="pSub">Subgrupo</label><input id="pSub" list="subL" placeholder="ex.: Recheadas"><datalist id="subL"></datalist></div>
+          <div><label for="pTipo">Tipo</label><select id="pTipo"><option>Produção própria</option><option>Insumo</option><option>Em processo</option></select></div>
+          <div><label for="pUn">Unidade</label><select id="pUn"><option>kg</option><option>g</option><option>un</option><option>L</option><option>porções</option><option>pote</option></select></div>
+          <div><label for="pMin">Estoque mínimo</label><input id="pMin" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:14px"><input type="checkbox" id="pCtl" style="width:22px;min-height:22px"> Item controlado (de maior valor: acompanhar no painel e na previsão de compra)</label>
+        <label for="pPad">Conservação padrão</label><select id="pPad"></select>
+        <h3>Validade depois de manipulado</h3>
+        <div class="row">
+          <div><label for="v-congelado">Congelado (dias)</label><input id="v-congelado" inputmode="numeric"></div>
+          <div><label for="v-resfriado">Resfriado (dias)</label><input id="v-resfriado" inputmode="numeric"></div>
+          <div><label for="v-descongelando">Descongelando (dias)</label><input id="v-descongelando" inputmode="numeric"></div>
+          <div><label for="v-ambiente">Ambiente (dias)</label><input id="v-ambiente" inputmode="numeric"></div>
+          <div><label for="v-quente">Quente (horas)</label><input id="v-quente" inputmode="numeric"></div>
+        </div>
+        <p class="note">Deixe em branco a conservação que não se aplica. Confira os prazos com a nutricionista responsável.</p>
+        <div class="acts"><button class="pri">Salvar produto</button><button type="button" id="pNovo">Limpar</button><button type="button" id="pDel" hidden>Excluir</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="v-ajustes">
+    <div class="grid">
+      <div>
+        <form class="card" id="fA" autocomplete="off">
+          <h2>Dados da etiqueta</h2>
+          <label for="aNome">Empresa</label><input id="aNome">
+          <div class="row"><div><label for="aCnpj">CNPJ</label><input id="aCnpj"></div><div><label for="aFone">Telefone</label><input id="aFone"></div></div>
+          <label for="aEnd">Endereço (use | para quebrar linha, ex.: Rua X, 100 | Passo Fundo - RS)</label><input id="aEnd">
+          <label for="aSt">Outros tipos de baixa (separados por vírgula)</label><input id="aSt" placeholder="ex.: Transferido para loja, Vendido, Doado">
+          <h3>Equipe</h3>
+          <p class="note" style="margin-top:0">Quem usa o app toca no próprio nome. O PIN de 4 números é opcional e só serve para ninguém registrar no nome de outro.</p>
+          <div id="aEq"></div>
+          <button type="button" class="sm" id="aEqAdd" style="margin-top:8px">+ Adicionar pessoa</button>
+          <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:14px"><input type="checkbox" id="aPerg" style="width:22px;min-height:22px"> Perguntar quem está usando quando o app ficar parado por 30 minutos</label>
+          <h3>Tamanho da etiqueta</h3>
+          <select id="aTam" aria-label="Tamanho da etiqueta"><option value="60x60">60 × 60 mm (modelo Suflex)</option><option value="60x40">60 × 40 mm</option><option value="50x30">50 × 30 mm</option><option value="40x25">40 × 25 mm</option><option value="100x50">100 × 50 mm</option><option value="100x80">100 × 80 mm</option><option value="100x150">100 × 150 mm</option><option value="custom">Outro tamanho</option></select>
+          <div class="row" id="aCus"><div><label for="aW">Largura (mm)</label><input id="aW" type="number" min="20" max="200"></div><div><label for="aH">Altura (mm)</label><input id="aH" type="number" min="15" max="250"></div></div>
+          <label for="aFol">Impressora</label>
+          <select id="aFol"><option value="rolo">Térmica de rolo (uma etiqueta por página)</option><option value="a4">Comum, folha A4 de etiquetas</option></select>
+          <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="aQr" style="width:22px;min-height:22px"> Mostrar QR code com o código</label>
+          <div class="acts"><button class="pri">Salvar ajustes</button></div>
+        </form>
+      </div>
+      <div>
+        <div class="card"><h2>Conectar outro aparelho</h2>
+          <p>No celular ou computador novo, abra a câmera e aponte para este QR code (ou abra o app e toque em <b>Ler QR de conexão</b>). Só precisa fazer uma vez por aparelho.</p>
+          <button type="button" id="aConMostra">Mostrar QR de conexão</button>
+          <div id="aConQr" hidden><div class="paper" style="max-width:260px;margin:14px 0;padding:10px" id="aConImg"></div><button type="button" class="sm" id="aConCopia">Copiar link de conexão</button></div>
+          <p class="note">Guarde esse QR com cuidado: quem tiver ele consegue mexer no estoque. Se um aparelho for perdido, peça para trocar a chave da empresa.</p>
+          <p class="note" id="modo"></p>
+          <div class="acts"><button type="button" class="sm" id="aSai">Desconectar este aparelho</button></div>
+        </div>
+        <div class="card" style="margin-top:20px"><h2>Como imprimir</h2>
+          <p>O botão <b>Salvar e baixar PDF</b> gera um PDF no tamanho exato da etiqueta. Abra o PDF e mande imprimir na impressora de etiquetas com escala 100% (tamanho real).</p>
+          <p>Em impressoras térmicas (Zebra, Elgin, Argox, Brother), o tamanho do papel no driver deve ser igual ao escolhido aqui.</p>
+          <p>Um leitor de código USB funciona no campo de baixa da aba Validades: ele digita o código sozinho.</p>
+          <p class="note">Para instalar como ícone: no Android, menu ⋮ do Chrome &gt; <b>Instalar app</b> (ou Adicionar à tela inicial). No iPhone, botão Compartilhar &gt; <b>Adicionar à Tela de Início</b>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="cover" id="conn" hidden>
+  <div class="card cbox">
+    <h2>Conectar este aparelho</h2>
+    <p>Este aparelho ainda não está ligado ao estoque da empresa. Peça para quem já usa o app abrir <b>Ajustes &gt; Mostrar QR de conexão</b> e leia o QR.</p>
+    <div class="acts"><button type="button" class="pri" id="connCam">Ler QR de conexão</button></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer">Tenho o link de conexão</summary><input id="connLink" placeholder="Cole aqui o link" style="margin-top:8px"><div class="acts"><button type="button" id="connOk">Conectar</button></div></details>
+    <p class="note" id="connMsg"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<dialog id="dlg"><h3 id="dT" style="margin-top:0"></h3><p id="dP"></p><div class="acts" id="dA"></div></dialog>
+<dialog id="qDlg" class="wide"><h3 style="margin-top:0">Quem está usando?</h3><div class="pessoas" id="qLista"></div><div id="qPin" hidden><label for="qPinIn" id="qPinL">PIN</label><input id="qPinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="acts"><button type="button" class="pri" id="qPinOk">Entrar</button><button type="button" id="qPinVolta">Voltar</button></div></div><div class="acts"><button type="button" id="qFecha">Fechar</button></div></dialog>
+<dialog id="camDlg" class="wide cam"><div class="camv"><video id="camV" playsinline muted></video><div class="mira"></div></div><p class="note" id="camMsg">Aponte para o QR code da etiqueta.</p><div class="acts"><button type="button" id="camFoto" class="sm">Tirar foto em vez disso</button><button type="button" id="camFecha">Fechar</button></div></dialog>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

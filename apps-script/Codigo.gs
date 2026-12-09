@@ -1,0 +1,175 @@
+/**
+ * Servidor do app "Estoque e etiquetas" da Lapolitália.
+ * Os dados ficam nesta planilha. Não apague nem renomeie as abas.
+ *
+ * Instalação (uma vez):
+ *   1. Cole este código em Extensões > Apps Script da planilha.
+ *   2. Execute a função "configurar" e autorize.
+ *   3. Implantar > Nova implantação > App da Web
+ *      (Executar como: Eu; Quem pode acessar: Qualquer pessoa).
+ *   4. Execute "mostrarLinkDeConexao" e abra o link mostrado no registro.
+ */
+
+var APP_URL = 'https://lapolitalia-estoque.netlify.app/'; // endereço do app
+var COLS = ['produtos', 'etiquetas', 'contagens', 'config'];
+var BASE = ['id', 'atualizado', 'excluido', 'dados'];
+var LEGIVEL = {
+  produtos: [['Nome', 'nome'], ['Grupo', 'grupo'], ['Tipo', 'tipo'], ['Unidade', 'un'], ['Mínimo', 'min']],
+  etiquetas: [['Código', 'cod'], ['Produto', 'nome'], ['Situação', 'status'], ['Conservação', 'cons'],
+    ['Qtd', 'qtd'], ['Un', 'un'], ['Manipulação', 'man', 'd'], ['Validade', 'val', 'd'],
+    ['Lote', 'lote'], ['Responsável', 'resp'], ['Entrada', 'origem'], ['Baixa por', 'baixaPor'], ['Movimento', 'mov', 'd']],
+  contagens: [['Fim', 'fim', 'd'], ['Escopo', 'escopo'], ['Esperadas', 'esperadas'], ['Achadas', 'achadas'], ['Quem', 'resp']],
+  config: []
+};
+var DIAS_HIST = 120;      // baixas mais antigas que isso não vão para os aparelhos (continuam na planilha)
+var BACKUPS_DIARIOS = 30; // quantas cópias diárias guardar
+var BACKUPS_SEMANAIS = 26;// quantas cópias semanais guardar (domingo)
+var PASTA_BACKUP = 'Backups Estoque Lapolitália';
+
+function resposta_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function chaveOk_(k) {
+  var c = PropertiesService.getScriptProperties().getProperty('CHAVE');
+  return !!c && k === c;
+}
+function aba_(col) {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(col);
+  if (!sh) {
+    sh = ss.insertSheet(col);
+    var cab = BASE.concat((LEGIVEL[col] || []).map(function (x) { return x[0]; }));
+    sh.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.hideColumns(2, 3);
+  }
+  return sh;
+}
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (!chaveOk_(p.k)) return resposta_({ ok: false, erro: 'chave' });
+  if (p.acao === 'ping') return resposta_({ ok: true, t: Date.now() });
+  var desde = Number(p.desde) || 0, t = Date.now(), lim = t - DIAS_HIST * 864e5, out = {};
+  COLS.forEach(function (col) {
+    var v = aba_(col).getDataRange().getValues(), r = [];
+    for (var i = 1; i < v.length; i++) {
+      var id = v[i][0], a = Number(v[i][1]) || 0;
+      if (!id || a <= desde) continue;
+      if (v[i][2] === true || v[i][2] === 'TRUE') { r.push({ id: String(id), x: 1 }); continue; }
+      var d; try { d = JSON.parse(v[i][3]); } catch (err) { continue; }
+      if (col === 'etiquetas' && !desde && d.status !== 'ativo' && (d.mov || 0) < lim) continue;
+      r.push({ id: String(id), d: d });
+    }
+    out[col] = r;
+  });
+  return resposta_({ ok: true, t: t, dados: out });
+}
+
+function doPost(e) {
+  var b;
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return resposta_({ ok: false, erro: 'json' }); }
+  if (!chaveOk_(b.k)) return resposta_({ ok: false, erro: 'chave' });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    var porCol = {};
+    (b.ops || []).forEach(function (op) {
+      if (COLS.indexOf(op.col) < 0 || !op.id) return;
+      (porCol[op.col] = porCol[op.col] || []).push(op);
+    });
+    var t = Date.now();
+    Object.keys(porCol).forEach(function (col) { grava_(col, porCol[col], t); });
+    return resposta_({ ok: true, t: t });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function linha_(col, op, t) {
+  var d = op.del ? null : op.obj;
+  var row = [String(op.id), t, !!op.del, d ? JSON.stringify(d) : ''];
+  (LEGIVEL[col] || []).forEach(function (c) {
+    var v = d ? d[c[1]] : '';
+    if (c[2] === 'd' && v) v = new Date(Number(v));
+    row.push(v == null ? '' : v);
+  });
+  return row;
+}
+
+function grava_(col, ops, t) {
+  var sh = aba_(col), n = sh.getLastRow();
+  var ids = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+  var idx = {};
+  ids.forEach(function (id, i) { idx[id] = i + 2; });
+  var novas = [];
+  ops.forEach(function (op) {
+    var row = linha_(col, op, t);
+    var r = idx[String(op.id)];
+    if (r) sh.getRange(r, 1, 1, row.length).setValues([row]);
+    else { novas.push(row); idx[String(op.id)] = -1; }
+  });
+  if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, novas[0].length).setValues(novas);
+}
+
+/* ---------- instalação ---------- */
+function configurar() {
+  var pr = PropertiesService.getScriptProperties();
+  if (!pr.getProperty('CHAVE')) pr.setProperty('CHAVE', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8));
+  var ss = SpreadsheetApp.getActive();
+  ss.setSpreadsheetTimeZone('America/Sao_Paulo');
+  COLS.forEach(aba_);
+  var s1 = ss.getSheetByName('Página1') || ss.getSheetByName('Sheet1');
+  if (s1 && ss.getSheets().length > 1 && s1.getLastRow() === 0) ss.deleteSheet(s1);
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'backupDiario') ScriptApp.deleteTrigger(tr);
+  });
+  ScriptApp.newTrigger('backupDiario').timeBased().everyDays(1).atHour(3).create();
+  backupDiario();
+  Logger.log('Pronto. Já existe um primeiro backup na pasta "' + PASTA_BACKUP + '" do Google Drive.');
+  Logger.log('Próximo passo: faça a implantação como App da Web e depois execute "mostrarLinkDeConexao".');
+}
+
+function mostrarLinkDeConexao() {
+  var url = ScriptApp.getService().getUrl();
+  if (!url) { Logger.log('Faça primeiro: Implantar > Nova implantação > App da Web.'); return; }
+  var k = PropertiesService.getScriptProperties().getProperty('CHAVE');
+  var cod = Utilities.base64EncodeWebSafe(JSON.stringify({ u: url, k: k })).replace(/=+$/, '');
+  Logger.log('Abra este link no primeiro aparelho (guarde-o com cuidado, ele dá acesso ao estoque):\n' + APP_URL + '#conectar=' + cod);
+}
+
+/** Troca a chave da empresa: todos os aparelhos precisam ser conectados de novo. Use se um aparelho for perdido. */
+function trocarChave() {
+  PropertiesService.getScriptProperties().deleteProperty('CHAVE');
+  configurar();
+  mostrarLinkDeConexao();
+}
+
+/* ---------- backup ---------- */
+function pastaBackup_() {
+  var it = DriveApp.getFoldersByName(PASTA_BACKUP);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(PASTA_BACKUP);
+}
+function subpasta_(pai, nome) {
+  var it = pai.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : pai.createFolder(nome);
+}
+function limpa_(pasta, manter) {
+  var fs = [], it = pasta.getFiles();
+  while (it.hasNext()) fs.push(it.next());
+  fs.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  fs.slice(manter).forEach(function (f) { f.setTrashed(true); });
+}
+function backupDiario() {
+  // Salva uma cópia da planilha em Excel (.xlsx) na pasta de backup do Google Drive.
+  var ss = SpreadsheetApp.getActive(), raiz = pastaBackup_(), hoje = new Date();
+  var nome = 'Estoque ' + Utilities.formatDate(hoje, 'America/Sao_Paulo', 'yyyy-MM-dd') + '.xlsx';
+  var url = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx';
+  var blob = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }).getBlob().setName(nome);
+  subpasta_(raiz, 'Diários').createFile(blob);
+  limpa_(subpasta_(raiz, 'Diários'), BACKUPS_DIARIOS);
+  if (hoje.getDay() === 0) {
+    subpasta_(raiz, 'Semanais').createFile(blob.copyBlob().setName(nome));
+    limpa_(subpasta_(raiz, 'Semanais'), BACKUPS_SEMANAIS);
+  }
+}
