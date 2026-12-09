@@ -82,7 +82,7 @@ async function conectar(texto){
   try{const prev=CONN;CONN={u:c.u,k:c.k};const j=await api({acao:'ping'});if(!j.ok){CONN=prev;$('#connMsg').textContent='A planilha recusou este link. Peça um QR de conexão novo.';return false}}
   catch{$('#connMsg').textContent='Não consegui falar com a planilha. Confira a internet e tente de novo.';return false}
   const mudou=lsGet(CON,null)?.u!==c.u;lsSet(CON,CONN);if(mudou){L={prod:{},etq:{},cont:{},cfg:null,t:0};lsSave()}
-  $('#conn').hidden=true;toast('Aparelho conectado ao estoque da empresa.');iniciar();return true}
+  $('#conn').hidden=true;toast('Aparelho conectado ao estoque da empresa.');iniciar();route();return true}
 $('#connCam').addEventListener('click',()=>abrirCamera(t=>conectar(t)));
 $('#connOk').addEventListener('click',()=>conectar($('#connLink').value));
 
