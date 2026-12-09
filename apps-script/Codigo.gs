@@ -10,7 +10,7 @@
  *   4. Execute "mostrarLinkDeConexao" e abra o link mostrado no registro.
  */
 
-var APP_URL = 'https://lapolitalia-estoque.netlify.app/'; // endereço do app
+var APP_URL = 'https://lapolitalia.github.io/estoque-lapolitalia/'; // endereço do app
 var COLS = ['produtos', 'etiquetas', 'contagens', 'config'];
 var BASE = ['id', 'atualizado', 'excluido', 'dados'];
 var LEGIVEL = {
