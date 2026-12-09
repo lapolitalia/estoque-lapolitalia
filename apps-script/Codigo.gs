@@ -7,10 +7,11 @@
  *   2. Execute a função "configurar" e autorize.
  *   3. Implantar > Nova implantação > App da Web
  *      (Executar como: Eu; Quem pode acessar: Qualquer pessoa).
- *   4. Execute "mostrarLinkDeConexao" e abra o link mostrado no registro.
+ *   4. Copie a URL do App da Web para URL_APP_WEB, salve e execute "mostrarLinkDeConexao" e abra o link mostrado no registro.
  */
 
 var APP_URL = 'https://lapolitalia.github.io/estoque-lapolitalia/'; // endereço do app
+var URL_APP_WEB = ''; // URL do App da Web (Implantar > Gerenciar implantações). A da empresa fica só na planilha.
 var COLS = ['produtos', 'etiquetas', 'contagens', 'config'];
 var BASE = ['id', 'atualizado', 'excluido', 'dados'];
 var LEGIVEL = {
@@ -131,7 +132,7 @@ function configurar() {
 }
 
 function mostrarLinkDeConexao() {
-  var url = (ScriptApp.getService().getUrl() || '').replace(/\/dev$/, '/exec');
+  var url = URL_APP_WEB || ScriptApp.getService().getUrl();
   if (!url) { Logger.log('Faça primeiro: Implantar > Nova implantação > App da Web.'); return; }
   var k = PropertiesService.getScriptProperties().getProperty('CHAVE');
   var cod = Utilities.base64EncodeWebSafe(JSON.stringify({ u: url, k: k })).replace(/=+$/, '');
