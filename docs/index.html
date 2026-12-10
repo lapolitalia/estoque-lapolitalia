@@ -57,6 +57,10 @@
           <p class="note" id="fvMsg"></p>
           <label class="fvok" id="fvOkL" hidden><input type="checkbox" id="fvOk"> Conferi a data com a embalagem</label>
         </div>
+        <div id="fic" class="fv" hidden>
+          <label class="fvok" style="margin-top:0"><input type="checkbox" id="ficOk" checked> Dar baixa nos ingredientes da ficha técnica</label>
+          <div id="ficL"></div>
+        </div>
         <div class="row">
           <div><label for="eLote">Lote</label><input id="eLote"></div>
           <div><label for="eResp">Responsável</label><input id="eResp" list="respL"><datalist id="respL"></datalist></div>
@@ -138,6 +142,15 @@
           <div><label for="v-quente">Quente (horas)</label><input id="v-quente" inputmode="numeric"></div>
         </div>
         <p class="note">Deixe em branco a conservação que não se aplica. Confira os prazos com a nutricionista responsável.</p>
+        <div id="pFichaW">
+          <h3>Ficha técnica (receita)</h3>
+          <p class="note" style="margin-top:0">Para preparos: quanto a receita rende e o que leva. Ao etiquetar uma produção, o app dá baixa nos ingredientes e calcula o custo.</p>
+          <div class="row"><div><label for="pRend" id="pRendL">A receita rende (kg)</label><input id="pRend" inputmode="decimal" placeholder="ex.: 10"></div></div>
+          <div id="pFicha"></div>
+          <button type="button" class="sm" id="pFichaAdd" style="margin-top:8px">+ Adicionar ingrediente</button>
+          <p class="note" id="pFichaCusto"></p>
+          <datalist id="insL"></datalist>
+        </div>
         <div class="acts"><button class="pri">Salvar produto</button><button type="button" id="pNovo">Limpar</button><button type="button" id="pDel" hidden>Excluir</button></div>
       </form>
     </div>
@@ -151,6 +164,7 @@
           <label for="aNome">Empresa</label><input id="aNome">
           <div class="row"><div><label for="aCnpj">CNPJ</label><input id="aCnpj"></div><div><label for="aFone">Telefone</label><input id="aFone"></div></div>
           <label for="aEnd">Endereço (use | para quebrar linha, ex.: Rua X, 100 | Passo Fundo - RS)</label><input id="aEnd">
+          <label for="aMail">E-mails para o alerta de vencimento (separados por vírgula; vazio = e-mail da empresa)</label><input id="aMail" inputmode="email" placeholder="ex.: cozinha@lapolitalia.com.br">
           <label for="aSt">Outros tipos de baixa (separados por vírgula)</label><input id="aSt" placeholder="ex.: Transferido para loja, Vendido, Doado">
           <h3>Equipe</h3>
           <p class="note" style="margin-top:0">Quem usa o app toca no próprio nome. O PIN de 4 números é opcional e só serve para ninguém registrar no nome de outro.</p>

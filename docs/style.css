@@ -85,3 +85,11 @@ dialog::backdrop{background:#0008}
 .fvok input{width:24px;min-height:24px;height:24px}
 .fvok[hidden],.fv[hidden]{display:none}
 #eFdW[hidden]{display:none}
+.fi{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px 44px;gap:8px;align-items:center;margin-top:8px}
+.fi .un{font-size:14px;color:var(--mut)}
+.fi button{min-height:44px;padding:0}
+#fic[hidden]{display:none}
+.ftab{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.ftab td,.ftab th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+.ftab .num{text-align:right;white-space:nowrap}
+.ftab .falta{color:var(--late);font-weight:600}

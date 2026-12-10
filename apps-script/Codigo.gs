@@ -174,3 +174,60 @@ function backupDiario() {
     limpa_(subpasta_(raiz, 'Semanais'), BACKUPS_SEMANAIS);
   }
 }
+
+/* ---------- alerta de vencimento por e-mail ---------- */
+/** Execute uma vez para ligar o alerta diário (7h). Pede autorização para enviar e-mail. */
+function ativarAlertaDiario() {
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'alertaValidades') ScriptApp.deleteTrigger(tr);
+  });
+  ScriptApp.newTrigger('alertaValidades').timeBased().everyDays(1).atHour(7).create();
+  alertaValidades(true);
+  Logger.log('Alerta ligado: todo dia por volta das 7h. Um e-mail de teste foi enviado agora.');
+}
+
+function alertaValidades(teste) {
+  var tz = 'America/Sao_Paulo', agora = new Date();
+  var hoje = Utilities.formatDate(agora, tz, 'yyyy-MM-dd');
+  var amanha = Utilities.formatDate(new Date(agora.getTime() + 864e5), tz, 'yyyy-MM-dd');
+  var cfg = {};
+  var vc = aba_('config').getDataRange().getValues();
+  for (var i = 1; i < vc.length; i++) if (String(vc[i][0]) === 'geral' && vc[i][2] !== true && vc[i][2] !== 'TRUE') { try { cfg = JSON.parse(vc[i][3]) || {}; } catch (e) {} }
+  var g = { venc: [], hoje: [], amanha: [] };
+  var v = aba_('etiquetas').getDataRange().getValues();
+  for (var j = 1; j < v.length; j++) {
+    if (v[j][2] === true || v[j][2] === 'TRUE') continue;
+    var d; try { d = JSON.parse(v[j][3]); } catch (e) { continue; }
+    if (!d || d.status !== 'ativo' || !d.val) continue;
+    var dv = Utilities.formatDate(new Date(Number(d.val)), tz, 'yyyy-MM-dd');
+    if (Number(d.val) < agora.getTime()) g.venc.push(d);
+    else if (dv === hoje) g.hoje.push(d);
+    else if (dv === amanha) g.amanha.push(d);
+  }
+  var total = g.venc.length + g.hoje.length + g.amanha.length;
+  if (!total && !teste) return;
+  var CONSN = { congelado: 'Congelado', resfriado: 'Resfriado', descongelando: 'Descongelando', ambiente: 'Ambiente', quente: 'Quente' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function bloco(tit, cor, arr) {
+    if (!arr.length) return '';
+    arr.sort(function (a, b) { return a.val - b.val; });
+    return '<h3 style="color:' + cor + ';margin:18px 0 6px">' + tit + ' (' + arr.length + ')</h3><table style="border-collapse:collapse;width:100%;font-size:14px">' +
+      arr.map(function (e) {
+        var q = e.rest != null ? e.rest : e.qtd;
+        return '<tr><td style="padding:4px 6px;border-bottom:1px solid #eee"><b>' + esc(e.nome) + '</b></td><td style="padding:4px 6px;border-bottom:1px solid #eee">' +
+          esc(CONSN[e.cons] || e.cons || '') + '</td><td style="padding:4px 6px;border-bottom:1px solid #eee;white-space:nowrap">' + (q != null ? esc(q + ' ' + (e.un || '')) : '') +
+          '</td><td style="padding:4px 6px;border-bottom:1px solid #eee;white-space:nowrap">' + Utilities.formatDate(new Date(Number(e.val)), tz, 'dd/MM HH:mm') +
+          '</td><td style="padding:4px 6px;border-bottom:1px solid #eee;color:#888">' + esc(e.cod) + '</td></tr>';
+      }).join('') + '</table>';
+  }
+  var html = '<div style="font-family:Arial,sans-serif;max-width:640px">' +
+    '<p>Bom dia! Estes são os itens do estoque que precisam de atenção hoje. Use primeiro o que vence antes.</p>' +
+    (total ? bloco('Vencidos', '#c4161c', g.venc) + bloco('Vencem hoje', '#c25a00', g.hoje) + bloco('Vencem amanhã', '#8a6d00', g.amanha)
+      : '<p><b>Nada vencido nem vencendo hoje ou amanhã.</b> (Este é o e-mail de teste do alerta.)</p>') +
+    '<p style="margin-top:18px"><a href="' + APP_URL + '#validades" style="background:#c4161c;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Abrir validades no app</a></p>' +
+    '<p style="color:#888;font-size:12px">Enviado automaticamente pelo app de estoque da Lapolitália.</p></div>';
+  var para = String(cfg.alerta || '').trim() || Session.getEffectiveUser().getEmail();
+  var assunto = (total ? '⚠️ Validades: ' + (g.venc.length ? g.venc.length + ' vencido(s), ' : '') + g.hoje.length + ' hoje, ' + g.amanha.length + ' amanhã'
+    : 'Alerta de validades ligado') + ' · ' + Utilities.formatDate(agora, tz, 'dd/MM');
+  MailApp.sendEmail({ to: para, subject: assunto, htmlBody: html, name: 'Estoque Lapolitália' });
+}
