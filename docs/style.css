@@ -66,8 +66,12 @@ dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92vw;backg
 dialog.wide{max-width:560px}
 dialog::backdrop{background:#0008}
 .pessoas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.pessoas button{min-height:64px;font-size:18px}
-.eq{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;margin-bottom:8px}
+.pessoas button{min-height:64px;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;line-height:1.2}
+.av{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:#fff;font-weight:700;font-size:17px;flex:none}
+.av.emo{background:#f3eee6;font-size:26px}
+.av.mini{width:24px;height:24px;font-size:11px;vertical-align:middle}.av.mini.emo{font-size:15px}
+.eq select{font-size:20px;padding:4px}
+.eq{display:grid;grid-template-columns:64px minmax(0,1fr) 110px auto;gap:8px;margin-bottom:8px}
 .cover{position:fixed;inset:0;background:var(--bg);z-index:20;display:grid;place-items:center;padding:20px}
 .cover[hidden]{display:none}
 .cbox{max-width:460px;width:100%}
