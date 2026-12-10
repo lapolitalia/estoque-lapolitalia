@@ -12,13 +12,14 @@
 
 var APP_URL = 'https://lapolitalia.github.io/estoque-lapolitalia/'; // endereço do app
 var URL_APP_WEB = ''; // URL do App da Web (Implantar > Gerenciar implantações). A da empresa fica só na planilha.
-var COLS = ['produtos', 'etiquetas', 'contagens', 'config'];
+var COLS = ['produtos', 'etiquetas', 'contagens', 'config', 'notas'];
 var BASE = ['id', 'atualizado', 'excluido', 'dados'];
 var LEGIVEL = {
   produtos: [['Nome', 'nome'], ['Grupo', 'grupo'], ['Tipo', 'tipo'], ['Unidade', 'un'], ['Mínimo', 'min']],
   etiquetas: [['Código', 'cod'], ['Produto', 'nome'], ['Situação', 'status'], ['Conservação', 'cons'],
     ['Qtd', 'qtd'], ['Un', 'un'], ['Manipulação', 'man', 'd'], ['Validade', 'val', 'd'],
     ['Lote', 'lote'], ['Responsável', 'resp'], ['Entrada', 'origem'], ['Baixa por', 'baixaPor'], ['Movimento', 'mov', 'd']],
+  notas: [['Número', 'num'], ['Fornecedor', 'fornNome'], ['CNPJ', 'cnpj'], ['Emissão', 'emi', 'd'], ['Valor', 'vNF'], ['Itens', 'nItens'], ['Recebida', 'recebida'], ['Recebida por', 'por']],
   contagens: [['Fim', 'fim', 'd'], ['Escopo', 'escopo'], ['Esperadas', 'esperadas'], ['Achadas', 'achadas'], ['Quem', 'resp']],
   config: []
 };
@@ -61,6 +62,7 @@ function doGet(e) {
       if (v[i][2] === true || v[i][2] === 'TRUE') { r.push({ id: String(id), x: 1 }); continue; }
       var d; try { d = JSON.parse(v[i][3]); } catch (err) { continue; }
       if (col === 'etiquetas' && !desde && d.status !== 'ativo' && (d.mov || 0) < lim) continue;
+      if (col === 'notas' && !desde && (d.emi || 0) < t - 45 * 864e5) continue;
       r.push({ id: String(id), d: d });
     }
     out[col] = r;
@@ -255,4 +257,73 @@ function lerFoto_(id) {
     if (!pais.hasNext() || pais.next().getName() !== PASTA_FOTOS) return { ok: false, erro: 'foto' };
     return { ok: true, b64: Utilities.base64Encode(arq.getBlob().getBytes()) };
   } catch (e) { return { ok: false, erro: 'foto' }; }
+}
+
+/* ---------- notas fiscais (XML do Gmail) ---------- */
+var ETIQUETA_GMAIL = 'COMPRAS/NFE';
+/** Execute uma vez: liga a leitura automática dos XMLs (a cada 15 min). Pede autorização para ler o Gmail. */
+function ativarNotas() {
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'importarNotas') ScriptApp.deleteTrigger(tr);
+  });
+  ScriptApp.newTrigger('importarNotas').timeBased().everyMinutes(15).create();
+  var n = importarNotas();
+  Logger.log('Leitura de notas ligada. Notas importadas agora: ' + n);
+}
+
+function importarNotas() {
+  var lb = GmailApp.getUserLabelByName(ETIQUETA_GMAIL);
+  if (!lb) { Logger.log('Etiqueta do Gmail não encontrada: ' + ETIQUETA_GMAIL); return 0; }
+  var sh = aba_('notas'), n = sh.getLastRow();
+  var tem = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { tem[String(r[0])] = 1; });
+  var limite = Date.now() - 45 * 864e5, ops = [];
+  var threads = lb.getThreads(0, 60);
+  threads.forEach(function (th) {
+    if (th.getLastMessageDate().getTime() < limite) return;
+    th.getMessages().forEach(function (m) {
+      m.getAttachments().forEach(function (a) {
+        if (!/\.xml$/i.test(a.getName()) && !/xml/i.test(a.getContentType())) return;
+        var nota; try { nota = lerXmlNFe_(a.getDataAsString('UTF-8')); } catch (e) { return; }
+        if (!nota || tem[nota.id]) return;
+        tem[nota.id] = 1;
+        ops.push({ id: nota.id, obj: nota });
+      });
+    });
+  });
+  if (ops.length) {
+    var lock = LockService.getScriptLock(); lock.waitLock(25000);
+    try { grava_('notas', ops, Date.now()); } finally { lock.releaseLock(); }
+  }
+  return ops.length;
+}
+
+function lerXmlNFe_(txt) {
+  var doc = XmlService.parse(txt), raiz = doc.getRootElement();
+  var ns = XmlService.getNamespace('http://www.portalfiscal.inf.br/nfe');
+  function filho(el, nome) { return el ? el.getChild(nome, ns) : null; }
+  function tx(el, nome) { var c = filho(el, nome); return c ? c.getText() : ''; }
+  var nfe = raiz.getName() === 'NFe' ? raiz : filho(raiz, 'NFe');
+  var inf = filho(nfe, 'infNFe');
+  if (!inf) return null;
+  var chave = String(inf.getAttribute('Id') ? inf.getAttribute('Id').getValue() : '').replace(/\D/g, '');
+  if (chave.length !== 44) return null;
+  var ide = filho(inf, 'ide'), emit = filho(inf, 'emit'), tot = filho(filho(inf, 'total'), 'ICMSTot');
+  var itens = inf.getChildren('det', ns).map(function (det) {
+    var p = filho(det, 'prod');
+    var lotes = p.getChildren('rastro', ns).map(function (r) {
+      return { lote: tx(r, 'nLote'), q: Number(tx(r, 'qLote')) || null, fab: tx(r, 'dFab'), val: tx(r, 'dVal') };
+    });
+    return {
+      n: Number(det.getAttribute('nItem').getValue()), cod: tx(p, 'cProd'), ean: tx(p, 'cEAN'), nome: tx(p, 'xProd'),
+      un: tx(p, 'uCom'), q: Number(tx(p, 'qCom')) || 0, vUn: Number(tx(p, 'vUnCom')) || 0, v: Number(tx(p, 'vProd')) || 0,
+      lotes: lotes, info: tx(det, 'infAdProd').slice(0, 200)
+    };
+  });
+  var dh = tx(ide, 'dhEmi') || tx(ide, 'dEmi');
+  return {
+    id: chave, chave: chave, num: tx(ide, 'nNF'), serie: tx(ide, 'serie'), emi: dh ? new Date(dh).getTime() : Date.now(),
+    cnpj: tx(emit, 'CNPJ') || tx(emit, 'CPF'), fornNome: tx(emit, 'xFant') || tx(emit, 'xNome'),
+    vNF: Number(tx(tot, 'vNF')) || 0, nItens: itens.length, itens: itens, recebida: false, mov: Date.now()
+  };
 }

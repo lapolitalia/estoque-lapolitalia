@@ -98,3 +98,13 @@ dialog::backdrop{background:#0008}
 .pfoto{display:flex;gap:14px;align-items:center;margin:6px 0 4px}
 .eprod{display:flex;gap:10px;align-items:center}.eprod select{flex:1}
 .pn{display:flex;gap:10px;align-items:center}
+dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);padding:14px}
+.nfh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.nfl{display:grid;gap:8px;margin-top:10px}.nfl button{text-align:left;font-weight:500;line-height:1.3}
+.nfi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.nfi.off{opacity:.55}.nfi .top{display:flex;gap:10px;align-items:flex-start}.nfi .top input[type=checkbox]{width:24px;min-height:24px;height:24px;margin-top:2px}
+.nfi .row{margin-top:2px}.nfi label{margin-top:6px}
+.nfs{position:sticky;bottom:-14px;background:var(--card);padding:10px 0 4px;border-top:1px solid var(--line);margin-top:12px}
+.aviso{color:var(--late);font-size:14px;font-weight:600}
+.rdadd{display:grid;grid-template-columns:minmax(0,1fr) 110px auto auto;gap:8px;margin-top:8px}
+.rdi{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}

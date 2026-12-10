@@ -31,6 +31,7 @@
         <h2>Nova etiqueta</h2>
         <label>Tipo de entrada</label>
         <div class="seg" id="eOri"><button type="button" data-o="producao">Produção / manipulação</button><button type="button" data-o="recebimento">Recebimento</button></div>
+        <div id="eNfW" hidden><button type="button" id="eNfBtn" class="pri" style="width:100%;margin-top:10px">📄 Receber por nota fiscal <span id="eNfN"></span></button></div>
         <label for="eProd">Produto</label>
         <div class="eprod"><span id="eFoto"></span><select id="eProd"></select></div>
         <label>Conservação</label>
@@ -57,6 +58,13 @@
           <input id="fvTxt" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10">
           <p class="note" id="fvMsg"></p>
           <label class="fvok" id="fvOkL" hidden><input type="checkbox" id="fvOk"> Conferi a data com a embalagem</label>
+        </div>
+        <div id="rdW" class="fv" hidden>
+          <b>Rendimento (opcional)</b>
+          <p class="note" style="margin-top:4px">Leia a etiqueta da caixa de onde saiu a matéria-prima e o peso que foi usado. Com a quantidade produzida, o app calcula a perda.</p>
+          <div id="rdL"></div>
+          <div class="rdadd"><input id="rdCod" placeholder="Código da caixa (LP…)" autocomplete="off" aria-label="Código da etiqueta da caixa"><input id="rdQ" inputmode="decimal" placeholder="Peso usado" aria-label="Peso usado"><button type="button" id="rdCam" class="sm">📷</button><button type="button" id="rdAdd" class="sm">Adicionar</button></div>
+          <p class="note" id="rdRes"></p>
         </div>
         <div id="fic" class="fv" hidden>
           <label class="fvok" style="margin-top:0"><input type="checkbox" id="ficOk" checked> Dar baixa nos ingredientes da ficha técnica</label>
@@ -110,6 +118,12 @@
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0 0 12px"><input type="checkbox" id="sCtl" style="width:22px;min-height:22px"> Mostrar só os itens controlados</label>
     <div class="acts" style="margin:0 0 14px"><button id="cpCompra">Copiar lista de compras</button><button id="csv">Baixar planilha (CSV)</button></div>
     <div id="sTab"></div>
+    <h3>Rendimento e perdas (últimos 90 dias)</h3>
+    <p class="note" style="margin-top:0">Quando a produção informa de qual caixa saiu a matéria-prima e quanto pesou, o app calcula a perda e o custo real. Compare fornecedores.</p>
+    <div id="rdTab"></div>
+    <h3>Rastrear lote, nota ou fornecedor</h3>
+    <form id="fTr" class="acts" style="margin:0 0 6px"><input id="trQ" placeholder="Lote, número da NF, fornecedor ou código LP…" style="flex:1;min-width:200px"><button class="pri">Rastrear</button></form>
+    <div id="trRes"></div>
     <h3>Entradas (últimos 30 dias)</h3>
     <div class="acts" style="margin:0 0 10px"><select id="enOri" style="max-width:240px" aria-label="Tipo de entrada"><option value="">Todas as entradas</option><option value="producao">Produção</option><option value="recebimento">Recebimento</option></select><button id="enCsv">Baixar entradas (CSV)</button></div>
     <div id="enTab"></div>
@@ -178,6 +192,10 @@
           <div class="row" id="aCus"><div><label for="aW">Largura (mm)</label><input id="aW" type="number" min="20" max="200"></div><div><label for="aH">Altura (mm)</label><input id="aH" type="number" min="15" max="250"></div></div>
           <label for="aFol">Impressora</label>
           <select id="aFol"><option value="rolo">Térmica de rolo (uma etiqueta por página)</option><option value="a4">Comum, folha A4 de etiquetas</option></select>
+          <label for="aImp">Modelo da impressora</label><input id="aImp" placeholder="ex.: Elgin L42 PRO FULL">
+          <h3>Balança</h3>
+          <div class="row"><div><label for="aBal">Modelo</label><input id="aBal" placeholder="ex.: Urano UR 10000 Light"></div><div><label for="aBalMin">Peso mínimo (kg)</label><input id="aBalMin" inputmode="decimal"></div><div><label for="aBalE">Divisão (kg)</label><input id="aBalE" inputmode="decimal"></div></div>
+          <p class="note" style="margin-top:4px">O app avisa quando um peso fica abaixo do mínimo da balança ou não bate com a divisão dela.</p>
           <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="aQr" style="width:22px;min-height:22px"> Mostrar QR code com o código</label>
           <div class="acts"><button class="pri">Salvar ajustes</button></div>
         </form>
@@ -214,6 +232,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<dialog id="nfDlg" class="nfd"><div class="nfh"><h3 id="nfT" style="margin:0">Receber por nota fiscal</h3><button type="button" id="nfX" class="sm">Fechar</button></div><div id="nfB"></div></dialog>
 <dialog id="dlg"><h3 id="dT" style="margin-top:0"></h3><p id="dP"></p><div class="acts" id="dA"></div></dialog>
 <dialog id="qDlg" class="wide"><h3 style="margin-top:0">Quem está usando?</h3><div class="pessoas" id="qLista"></div><div id="qPin" hidden><label for="qPinIn" id="qPinL">PIN</label><input id="qPinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="acts"><button type="button" class="pri" id="qPinOk">Entrar</button><button type="button" id="qPinVolta">Voltar</button></div></div><div class="acts"><button type="button" id="qFecha">Fechar</button></div></dialog>
 <dialog id="camDlg" class="wide cam"><div class="camv"><video id="camV" playsinline muted></video><div class="mira"></div></div><p class="note" id="camMsg">Aponte para o QR code da etiqueta.</p><div class="acts"><button type="button" id="camFoto" class="sm">Tirar foto em vez disso</button><button type="button" id="camFecha">Fechar</button></div></dialog>
