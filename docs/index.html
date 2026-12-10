@@ -44,6 +44,18 @@
           <div><label for="eMan" id="eManL">Manipulação</label><input id="eMan" type="datetime-local"></div>
           <div><label for="eVal">Validade</label><input id="eVal" type="datetime-local"></div>
         </div>
+        <div id="fv" class="fv" hidden>
+          <p class="note" style="margin-top:0">Este produto usa a validade da embalagem. Tire uma foto da data ou digite.</p>
+          <div class="fvl">
+            <button type="button" id="fvBtn">📷 Foto da validade</button>
+            <input id="fvIn" type="file" accept="image/*" capture="environment" hidden>
+            <img id="fvImg" alt="" hidden>
+          </div>
+          <label for="fvTxt">Validade da embalagem</label>
+          <input id="fvTxt" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10">
+          <p class="note" id="fvMsg"></p>
+          <label class="fvok" id="fvOkL" hidden><input type="checkbox" id="fvOk"> Conferi a data com a embalagem</label>
+        </div>
         <div class="row">
           <div><label for="eLote">Lote</label><input id="eLote"></div>
           <div><label for="eResp">Responsável</label><input id="eResp" list="respL"><datalist id="respL"></datalist></div>

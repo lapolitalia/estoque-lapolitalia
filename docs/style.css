@@ -76,3 +76,11 @@ dialog::backdrop{background:#0008}
 .mira{position:absolute;inset:18%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px #0005}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.top h1{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.fv{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.fvl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#fvImg{max-height:64px;max-width:120px;border-radius:8px;border:1px solid var(--line)}
+#fvTxt{font-size:20px;letter-spacing:1px;max-width:220px}
+#fvTxt.lido{border-color:var(--today);background:light-dark(#fff6e6,#33270f)}
+.fvok{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px}
+.fvok input{width:24px;min-height:24px;height:24px}
+.fvok[hidden],.fv[hidden]{display:none}

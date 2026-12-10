@@ -227,7 +227,7 @@ $('#camIn').addEventListener('change',async()=>{const f=$('#camIn').files[0];if(
 const prodList=()=>Object.values(S.prod).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
 function valPara(p,cons,man){if(!p||!p.val)return null;const v=num(p.val[cons]);if(v==null)return null;return man+(cons==='quente'?v*36e5:v*864e5)}
 function formEtq(){const p=S.prod[$('#eProd').value];return{nome:p?p.nome:'',pid:p?p.id:'',cons:S.cons,qtd:num($('#eQtd').value),un:$('#eUn').value,man:parseLocal($('#eMan').value),val:parseLocal($('#eVal').value),lote:$('#eLote').value.trim(),resp:$('#eResp').value.trim(),forn:$('#eForn').value.trim(),sif:$('#eSif').value.trim(),vo:$('#eVo').value,obs:$('#eObs').value.trim(),origem:S.ori,nf:$('#eNf').value.trim(),grupo:p?(p.grupo||''):'',por:USER}}
-function recalc(){const p=S.prod[$('#eProd').value];const man=parseLocal($('#eMan').value)||Date.now();const v=valPara(p,S.cons,man);if(v)$('#eVal').value=dtLocal(v);else $('#eVal').value='';prev()}
+function recalc(){const p=S.prod[$('#eProd').value];const man=parseLocal($('#eMan').value)||Date.now();const v=valPara(p,S.cons,man);if(v)$('#eVal').value=dtLocal(v);else $('#eVal').value=S.fvMs?dtLocal(S.fvMs):'';fvUpd();prev()}
 function prev(){const e={...formEtq(),cod:'LP7K2QM9'};if(!e.nome)e.nome='Escolha um produto';$('#prev').innerHTML=toSVG(layout(e,S.cfg));const p=S.prod[$('#eProd').value];
   $('#prevInfo').textContent=`Etiqueta ${S.cfg.w} × ${S.cfg.h} mm`+(p&&!valPara(p,S.cons,1)?' · este produto não tem prazo cadastrado para '+consN(S.cons).toLowerCase()+', preencha a validade':'')}
 function renderEtq(){
@@ -240,15 +240,66 @@ function renderEtq(){
   $('#respL').innerHTML=equipe().map(p=>`<option value="${esc(p.n)}">`).join('');
   prev();
 }
-$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eMais').open=p.tipo==='Insumo'||S.ori==='recebimento'}renderEtq();recalc()});
+$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eMais').open=p.tipo==='Insumo'||S.ori==='recebimento'}renderEtq();recalc()});
 $('#eOri').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.ori=b.dataset.o;if(S.ori==='recebimento')$('#eMais').open=true;renderEtq()});
 $('#eCons').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.cons=b.dataset.c;renderEtq();recalc()});
 $('#eMan').addEventListener('change',recalc);
 for(const id of['eNf','eQtd','eUn','eVal','eLote','eResp','eForn','eSif','eVo','eObs'])$('#'+id).addEventListener('input',prev);
+// ---- Validade pela foto da embalagem (produtos sem prazo cadastrado) ----
+const MESES={JAN:1,FEV:2,FEB:2,MAR:3,ABR:4,APR:4,MAI:5,MAY:5,JUN:6,JUL:7,AGO:8,AUG:8,SET:9,SEP:9,OUT:10,OCT:10,NOV:11,DEZ:12,DEC:12};
+function fimDia(a,m,d){if(a<100)a+=2000;if(m<1||m>12||a<2000||a>2099)return null;const ult=new Date(a,m,0).getDate();if(d==null)d=ult;if(d<1||d>ult)return null;return new Date(a,m-1,d,23,59).getTime()}
+function achaValidade(txt){
+  let t=' '+String(txt).toUpperCase().replace(/\r/g,'')+' ';
+  t=t.replace(/(?<=\d)[OQD](?=[\d\/.\-])/g,'0').replace(/(?<=[\/.\-])[OQD](?=\d)/g,'0').replace(/(?<=\d)[IL|](?=[\d\/.\-])/g,'1').replace(/(?<=[\/.\-])[IL|](?=\d)/g,'1');
+  const M='(JAN|FEV|FEB|MAR|ABR|APR|MAI|MAY|JUN|JUL|AGO|AUG|SET|SEP|OUT|OCT|NOV|DEZ|DEC)[A-Z]*';const c=[];let m;
+  const add=(i,ms)=>{if(ms)c.push({i,ms})};
+  for(const r=/(?<!\d)(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{4}|\d{2})(?!\d)/g;(m=r.exec(t));)add(m.index,fimDia(+m[3],+m[2],+m[1]));
+  for(const r=new RegExp('(?<!\\d)(\\d{1,2})\\s?[\\/.\\- ]\\s?'+M+'\\s?[\\/.\\- ]?\\s?(\\d{4}|\\d{2})(?!\\d)','g');(m=r.exec(t));)add(m.index,fimDia(+m[3],MESES[m[2]],+m[1]));
+  if(!c.length){
+    for(const r=/(?<![\d\/.\-])(\d{1,2})\s?[\/.\-]\s?(\d{4}|\d{2})(?![\d\/.\-])/g;(m=r.exec(t));)add(m.index,fimDia(+m[2],+m[1]));
+    for(const r=new RegExp('(?<![A-Z])'+M+'\\s?[\\/.\\- ]\\s?(\\d{4}|\\d{2})(?!\\d)','g');(m=r.exec(t));)add(m.index,fimDia(+m[2],MESES[m[1]]));
+    for(const r=/(?:VAL|VENC|VENCE|VALIDADE|EXP|V)\W{0,3}(\d{2})(\d{2})(\d{2}|\d{4})(?!\d)/g;(m=r.exec(t));)add(m.index,fimDia(+m[3],+m[2],+m[1]));
+  }
+  if(!c.length)return null;
+  const antes=i=>t.slice(Math.max(0,i-14),i);
+  const val=c.filter(x=>/(VAL|VENC|VENCE|EXP|CONSUMIR|BB|V)\W*\S{0,4}\W*$/.test(antes(x.i)));
+  const fab=c.filter(x=>/(FAB|F|EMB|PROD|P|LOTE|L)\W*\S{0,4}\W*$/.test(antes(x.i)));
+  const pool=val.length?val:(c.filter(x=>!fab.includes(x)).length?c.filter(x=>!fab.includes(x)):c);
+  return Math.max(...pool.map(x=>x.ms));
+}
+function fvTexto(ms){return fd(ms).length===8?fd(ms).slice(0,6)+new Date(ms).getFullYear():fd(ms)}
+function fvSet(ms,origem){S.fvMs=ms;S.fvOcr=origem==='foto';$('#fvTxt').classList.toggle('lido',S.fvOcr);$('#fvOkL').hidden=!S.fvOcr;$('#fvOk').checked=false;
+  if(ms){$('#eVal').value=dtLocal(ms);const d=new Date(ms);$('#eVo').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}else{$('#eVal').value=''}
+  prev()}
+function fvReset(){S.fvMs=null;S.fvOcr=false;$('#fvTxt').value='';$('#fvTxt').classList.remove('lido');$('#fvMsg').textContent='';$('#fvOkL').hidden=true;$('#fvOk').checked=false;$('#fvImg').hidden=true;$('#fvImg').removeAttribute('src')}
+function fvUpd(){const p=S.prod[$('#eProd').value];$('#fv').hidden=!(p&&!valPara(p,S.cons,1))}
+$('#fvTxt').addEventListener('input',()=>{const d=$('#fvTxt').value.replace(/\D/g,'').slice(0,8);let v=d;if(d.length>4)v=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);else if(d.length>2)v=d.slice(0,2)+'/'+d.slice(2);$('#fvTxt').value=v;
+  let ms=null;if(d.length===8||d.length===6)ms=fimDia(+d.slice(4),+d.slice(2,4),+d.slice(0,2));
+  $('#fvMsg').textContent=ms?(ms<Date.now()?'Atenção: esta data já passou. Confira.':'Validade: '+fvTexto(ms)):(d.length>=6?'Data inválida.':'');
+  fvSet(ms,'digitado')});
+$('#fvBtn').addEventListener('click',()=>{$('#fvIn').value='';$('#fvIn').click()});
+let ocrW=null;
+function carregaScript(src){return new Promise((ok,er)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>er(new Error('sem internet para carregar o leitor'));document.head.appendChild(s)})}
+async function leitor(){if(!ocrW)ocrW=(async()=>{const b=new URL('vendor/tesseract/',location.href).href;if(!window.Tesseract)await carregaScript(b+'tesseract.min.js');
+  return Tesseract.createWorker('eng',1,{workerPath:b+'worker.min.js',corePath:b,langPath:b.replace(/\/$/,''),gzip:true})})().catch(e=>{ocrW=null;throw e});return ocrW}
+async function prepFoto(f){const img=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>createImageBitmap(f));const k=Math.min(1,2000/Math.max(img.width,img.height));const w=Math.round(img.width*k),h=Math.round(img.height*k);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h),a=d.data;let mn=255,mx=0;
+  for(let i=0;i<a.length;i+=4){const y=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=y;if(y<mn)mn=y;if(y>mx)mx=y}const r=Math.max(1,mx-mn);
+  for(let i=0;i<a.length;i+=4){const y=(a[i]-mn)*255/r;a[i]=a[i+1]=a[i+2]=y}g.putImageData(d,0,0);return cv}
+$('#fvIn').addEventListener('change',async()=>{const f=$('#fvIn').files[0];if(!f)return;
+  const u=URL.createObjectURL(f);$('#fvImg').src=u;$('#fvImg').hidden=false;$('#fvMsg').textContent='Lendo a data da foto… (na primeira vez pode levar até um minuto)';$('#fvBtn').disabled=true;
+  try{const [w,cv]=await Promise.all([leitor(),prepFoto(f)]);const r=await w.recognize(cv);const ms=achaValidade(r.data.text);
+    if(ms){$('#fvTxt').value=fvTexto(ms);fvSet(ms,'foto');$('#fvMsg').textContent='Li '+fvTexto(ms)+'. Confira com a embalagem. Se estiver errado, corrija no campo acima.'+(ms<Date.now()?' Atenção: esta data já passou.':'')}
+    else{$('#fvMsg').textContent='Não consegui ler a data. Tente outra foto mais de perto e com luz, ou digite a validade.';$('#fvTxt').focus()}
+  }catch(e){$('#fvMsg').textContent='Não consegui ler a foto ('+(e&&e.message||'erro')+'). Digite a validade.'}
+  finally{$('#fvBtn').disabled=false}});
+$('#fvOk').addEventListener('change',prev);
+
 async function salvarEtq(pdf){
   const f=formEtq();if(!f.pid){toast('Escolha um produto.');return}
   if(!f.man||!f.val){toast('Preencha manipulação e validade.');return}
   if(f.val<=f.man){toast('A validade precisa ser depois da manipulação.');return}
+  if(!$('#fv').hidden&&S.fvOcr&&!$('#fvOk').checked){toast('Confira a data lida da foto e marque "Conferi a data com a embalagem".');$('#fvOkL').scrollIntoView({block:'center'});return}
   const n=Math.max(1,Math.min(200,parseInt($('#eCop').value)||1)),now=Date.now(),list=[];
   for(let i=0;i<n;i++){const id='LP'+uid();list.push({...f,id,cod:id,status:'ativo',criado:now,mov:now})}
   for(const e of list){aplica('etiquetas',e.id,e);fila.push({col:'etiquetas',id:e.id,obj:e})}
