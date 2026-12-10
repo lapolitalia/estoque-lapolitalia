@@ -51,6 +51,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (!chaveOk_(p.k)) return resposta_({ ok: false, erro: 'chave' });
   if (p.acao === 'ping') return resposta_({ ok: true, t: Date.now() });
+  if (p.acao === 'foto') return resposta_(lerFoto_(p.id));
   var desde = Number(p.desde) || 0, t = Date.now(), lim = t - DIAS_HIST * 864e5, out = {};
   COLS.forEach(function (col) {
     var v = aba_(col).getDataRange().getValues(), r = [];
@@ -71,6 +72,7 @@ function doPost(e) {
   var b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return resposta_({ ok: false, erro: 'json' }); }
   if (!chaveOk_(b.k)) return resposta_({ ok: false, erro: 'chave' });
+  if (b.foto) return resposta_(salvarFoto_(b.foto));
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -230,4 +232,27 @@ function alertaValidades(teste) {
   var assunto = (total ? '⚠️ Validades: ' + (g.venc.length ? g.venc.length + ' vencido(s), ' : '') + g.hoje.length + ' hoje, ' + g.amanha.length + ' amanhã'
     : 'Alerta de validades ligado') + ' · ' + Utilities.formatDate(agora, tz, 'dd/MM');
   MailApp.sendEmail({ to: para, subject: assunto, htmlBody: html, name: 'Estoque Lapolitália' });
+}
+
+/* ---------- fotos dos produtos (Google Drive) ---------- */
+var PASTA_FOTOS = 'Fotos dos produtos - Estoque Lapolitália';
+function pastaFotos_() {
+  var it = DriveApp.getFoldersByName(PASTA_FOTOS);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(PASTA_FOTOS);
+}
+function salvarFoto_(f) {
+  if (!f || !f.b64 || String(f.b64).length > 2000000) return { ok: false, erro: 'foto' };
+  var nome = String(f.nome || 'produto').replace(/[\\\/:*?"<>|]/g, ' ').slice(0, 80) + ' (' + String(f.pid || '') + ').jpg';
+  var blob = Utilities.newBlob(Utilities.base64Decode(f.b64), 'image/jpeg', nome);
+  var arq = pastaFotos_().createFile(blob);
+  if (f.antiga) { try { DriveApp.getFileById(f.antiga).setTrashed(true); } catch (e) {} }
+  return { ok: true, id: arq.getId() };
+}
+function lerFoto_(id) {
+  try {
+    var arq = DriveApp.getFileById(String(id));
+    var pais = arq.getParents();
+    if (!pais.hasNext() || pais.next().getName() !== PASTA_FOTOS) return { ok: false, erro: 'foto' };
+    return { ok: true, b64: Utilities.base64Encode(arq.getBlob().getBytes()) };
+  } catch (e) { return { ok: false, erro: 'foto' }; }
 }

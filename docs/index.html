@@ -32,7 +32,7 @@
         <label>Tipo de entrada</label>
         <div class="seg" id="eOri"><button type="button" data-o="producao">Produção / manipulação</button><button type="button" data-o="recebimento">Recebimento</button></div>
         <label for="eProd">Produto</label>
-        <select id="eProd"></select>
+        <div class="eprod"><span id="eFoto"></span><select id="eProd"></select></div>
         <label>Conservação</label>
         <div class="seg" id="eCons"></div>
         <div class="row">
@@ -121,6 +121,7 @@
       <div><h2>Produtos</h2><input id="pBusca" placeholder="Buscar produto" style="margin-bottom:12px" aria-label="Buscar produto"><div id="pTab"></div></div>
       <form class="card" id="fP" autocomplete="off">
         <h2 id="pTit">Novo produto</h2>
+        <div class="pfoto"><span id="pFotoV"></span><div><button type="button" id="pFotoBtn">📷 Tirar foto do produto</button><input id="pFotoIn" type="file" accept="image/*" capture="environment" hidden><p class="note" id="pFotoMsg" style="margin-top:6px"></p></div></div>
         <label for="pNome">Nome</label><input id="pNome" required>
         <div class="row">
           <div><label for="pGrp">Grupo</label><input id="pGrp" list="grpL" placeholder="ex.: Massas, Molhos, Bolos"><datalist id="grpL"></datalist></div>

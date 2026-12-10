@@ -93,3 +93,8 @@ dialog::backdrop{background:#0008}
 .ftab td,.ftab th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 .ftab .num{text-align:right;white-space:nowrap}
 .ftab .falta{color:var(--late);font-weight:600}
+.th{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:light-dark(#f1ede6,#2b261f);font-size:24px;vertical-align:middle}
+.th.g{width:96px;height:96px;font-size:48px;border-radius:12px}
+.pfoto{display:flex;gap:14px;align-items:center;margin:6px 0 4px}
+.eprod{display:flex;gap:10px;align-items:center}.eprod select{flex:1}
+.pn{display:flex;gap:10px;align-items:center}
