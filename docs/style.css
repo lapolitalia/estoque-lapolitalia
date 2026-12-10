@@ -112,3 +112,5 @@ dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);
 .aviso{color:var(--late);font-size:14px;font-weight:600}
 .rdadd{display:grid;grid-template-columns:minmax(0,1fr) 110px auto auto;gap:8px;margin-top:8px}
 .rdi{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+
+.avd #avL{max-height:55vh;overflow:auto}.avd h4{margin:12px 0 6px;font-size:17px}.avd .av-v{color:#c4161c}.avd .av-h{color:#c25a00}.avd .av-a{color:#8a6d00}.avd ul{list-style:none;margin:0;padding:0}.avd li{padding:6px 0;border-bottom:1px solid #eee;display:flex;flex-direction:column}.avd li span{font-size:13px;color:#666}

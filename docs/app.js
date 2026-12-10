@@ -65,7 +65,7 @@ async function busca(){
     for(const [col,rows] of Object.entries(j.dados||{}))for(const r of rows){if(pend.has(col+'|'+r.id))continue;aplica(col,r.id,r.x?null:r.d)}
     if(!desde)for(const o of fila)aplica(o.col,o.id,o.del?null:o.obj);
     L.t=j.t;podar();lsSave();S.online=true;
-    if(!S.loaded){S.loaded=true;$('#banner').textContent=''}
+    if(!S.loaded){S.loaded=true;$('#banner').textContent='';setTimeout(talvezAviso,800)}
     localDerive()}
   catch(e){S.online=false;if(!S.loaded)$('#banner').textContent='Sem conexão com a planilha agora. Confira a internet; o app tenta de novo sozinho.'}
   finally{buscando=false;setSync()}}
@@ -197,8 +197,23 @@ $('#qLista').addEventListener('click',ev=>{const b=ev.target.closest('button[dat
 const confPin=()=>{const n=$('#qPin').dataset.n,p=equipe().find(x=>x.n===n);if(p&&String(p.pin)===$('#qPinIn').value.trim()){setUser(n);$('#qDlg').close();toast('Olá, '+n+'!')}else{toast('PIN não confere.');$('#qPinIn').value='';$('#qPinIn').focus()}};
 $('#qPinOk').addEventListener('click',confPin);$('#qPinIn').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();confPin()}});
 $('#qPinVolta').addEventListener('click',escolherPessoa);
+/* ---------- aviso de vencimentos na tela ---------- */
+const diaKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function vencLista(){const a=new Date();a.setHours(0,0,0,0);const h0=a.getTime(),h1=h0+864e5,h2=h1+864e5,agora=Date.now();const g={venc:[],hoje:[],amanha:[]};
+  for(const e of Object.values(S.etq||{})){if(!e.val)continue;const v=+e.val;if(v<agora)g.venc.push(e);else if(v<h1)g.hoje.push(e);else if(v<h2)g.amanha.push(e)}
+  for(const k in g)g[k].sort((x,y)=>x.val-y.val);return g}
+function talvezAviso(){if(!S.loaded||!CONN)return;const d=$('#avDlg');if(d.open||$('#qDlg').open||document.querySelector('dialog[open]'))return;if(lsGet('lapo-aviso','')===diaKey()||Date.now()-(S.avAdiado||0)<20*60000)return;
+  const g=vencLista(),n=g.venc.length+g.hoje.length+g.amanha.length;if(!n)return;
+  const bl=(t,c,arr)=>arr.length?`<h4 class="av-${c}">${t} (${arr.length})</h4><ul>`+arr.slice(0,40).map(e=>`<li><b>${esc(e.nome)}</b><span>${esc(consN(e.cons))} · ${e.rest!=null?fnum(e.rest):fnum(e.qtd)} ${esc(e.un||'')} · ${fdt(e.val)} · ${esc(e.cod||e.id)}</span></li>`).join('')+(arr.length>40?`<li>… e mais ${arr.length-40}</li>`:'')+'</ul>':'';
+  $('#avL').innerHTML=bl('Vencidos','v',g.venc)+bl('Vencem hoje','h',g.hoje)+bl('Vencem amanhã','a',g.amanha);
+  $('#avQuem').textContent=USER?'Confirmando como '+nomeCurto(USER):'';d.showModal()}
+$('#avOk').addEventListener('click',async()=>{if(!USER){$('#avDlg').close();escolherPessoa();S.avPend=true;return}
+  const g=vencLista(),dia=diaKey();lsSet('lapo-aviso',dia);$('#avDlg').close();
+  await put('config','aviso-'+dia+'-'+uid(),{tipo:'aviso',dia,por:USER,em:Date.now(),venc:g.venc.length,hoje:g.hoje.length,amanha:g.amanha.length});toast('Obrigado, '+nomeCurto(USER)+'! Use primeiro o que vence antes.')});
+$('#avVer').addEventListener('click',()=>{$('#avDlg').close();location.hash='#validades';S.avAdiado=Date.now()});
+$('#qDlg').addEventListener('close',()=>{if(S.avPend&&USER){S.avPend=false;setTimeout(talvezAviso,300)}else setTimeout(talvezAviso,300)});
 function talvezPerguntar(){if(!CONN||!S.loaded||!equipe().length)return;const parado=Date.now()-(lsGet('lapo-ativo',0)||0)>30*60000;if(!USER||(S.cfg.perguntar!==false&&parado))escolherPessoa();marcaAtivo()}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){talvezPerguntar();busca();envia()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){talvezPerguntar();setTimeout(talvezAviso,800);busca();envia()}});
 
 /* ---------- câmera ao vivo ---------- */
 let camStream=null,camCb=null,fotoCb=null,det=null;
