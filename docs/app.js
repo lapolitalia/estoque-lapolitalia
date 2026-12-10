@@ -240,7 +240,7 @@ function renderEtq(){
   $('#respL').innerHTML=equipe().map(p=>`<option value="${esc(p.n)}">`).join('');
   prev();
 }
-$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eMais').open=p.tipo==='Insumo'||S.ori==='recebimento';if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
+$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eRs').value='';$('#eMais').open=p.tipo==='Insumo'||S.ori==='recebimento';if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
 $('#eOri').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.ori=b.dataset.o;if(S.ori==='recebimento')$('#eMais').open=true;renderEtq()});
 $('#eCons').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.cons=b.dataset.c;renderEtq();recalc()});
 $('#eMan').addEventListener('change',recalc);
@@ -302,7 +302,8 @@ async function salvarEtq(pdf){
   if(f.val<=f.man){toast('A validade precisa ser depois da manipulação.');return}
   if(!$('#fv').hidden&&S.fvOcr&&!$('#fvOk').checked){toast('Confira a data lida da foto e marque "Conferi a data com a embalagem".');$('#fvOkL').scrollIntoView({block:'center'});return}
   const n=Math.max(1,Math.min(200,parseInt($('#eCop').value)||1)),now=Date.now(),list=[];
-  for(let i=0;i<n;i++){const id='LP'+uid();list.push({...f,id,cod:id,status:'ativo',criado:now,mov:now})}
+  const rsT=$('#eRs').value.replace(/R\$|\s/g,''),rs=num(rsT.includes(',')?rsT.replace(/\./g,''):rsT),pc=rs!=null&&rs>0?Math.round(rs/n*100)/100:null,pkg=pc!=null&&f.qtd>0?{preco:pc,custoUn:Math.round(pc/f.qtd*100)/100}:pc!=null?{preco:pc}:{};
+  for(let i=0;i<n;i++){const id='LP'+uid();list.push({...f,...pkg,id,cod:id,status:'ativo',criado:now,mov:now})}
   for(const e of list){aplica('etiquetas',e.id,e);fila.push({col:'etiquetas',id:e.id,obj:e})}
   filaSave();lsSave();localDerive();envia();
   toast(n===1?'Etiqueta salva no estoque.':n+' etiquetas salvas no estoque.');
