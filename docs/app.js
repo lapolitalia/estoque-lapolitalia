@@ -197,6 +197,28 @@ $('#qLista').addEventListener('click',ev=>{const b=ev.target.closest('button[dat
 const confPin=()=>{const n=$('#qPin').dataset.n,p=equipe().find(x=>x.n===n);if(p&&String(p.pin)===$('#qPinIn').value.trim()){setUser(n);$('#qDlg').close();toast('Olá, '+n+'!')}else{toast('PIN não confere.');$('#qPinIn').value='';$('#qPinIn').focus()}};
 $('#qPinOk').addEventListener('click',confPin);$('#qPinIn').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();confPin()}});
 $('#qPinVolta').addEventListener('click',escolherPessoa);
+
+/* ---------- leitor USB (funciona como teclado): capta a leitura em qualquer tela ---------- */
+const LEITOR={b:'',t0:0,tl:0,alvo:null,v0:''};
+const campoLeitor=el=>el&&el.matches&&el.matches('#scan,#rdCod,#trQ,[data-leitor]');
+const editavel=el=>el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+document.addEventListener('keydown',ev=>{
+  if(ev.ctrlKey||ev.altKey||ev.metaKey)return;const agora=performance.now(),el=document.activeElement;
+  if(ev.key==='Enter'){const b=LEITOR.b,rap=b.length>=6&&(LEITOR.tl-LEITOR.t0)/(b.length-1||1)<45&&agora-LEITOR.tl<120;LEITOR.b='';
+    if(!rap||campoLeitor(el))return;
+    const dig=b.replace(/\D/g,''),cod=codeOf(b),ehNF=/\d{44}/.test(dig),ehLP=/^LP[A-Z0-9]{6}$/.test(cod);if(!ehNF&&!ehLP)return;
+    ev.preventDefault();ev.stopPropagation();
+    if(editavel(el)&&LEITOR.alvo===el&&typeof el.value==='string'&&el.value.endsWith(b))el.value=el.value.slice(0,-b.length);
+    usarLeitura(b,ehNF?'nf':'lp');return}
+  if(ev.key.length!==1){return}
+  if(!LEITOR.b||agora-LEITOR.tl>80){LEITOR.b='';LEITOR.t0=agora;LEITOR.alvo=el}
+  LEITOR.b+=ev.key;LEITOR.tl=agora},true);
+function usarLeitura(t,tipo){
+  if(tipo==='nf'){for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='nfDlg')d.close();nfAbrirDlg();nfPorChave(t);return}
+  const cod=codeOf(t);
+  if($('#rdW')&&!$('#rdW').hidden&&location.hash==='#etiquetar'&&$('#rdW').offsetParent){$('#rdCod').value=cod;$('#rdCod').dispatchEvent(new Event('input'));$('#rdQ').focus();return}
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  abrirCodigo(cod)}
 /* ---------- aviso de vencimentos na tela ---------- */
 const diaKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function vencLista(){const a=new Date();a.setHours(0,0,0,0);const h0=a.getTime(),h1=h0+864e5,h2=h1+864e5,agora=Date.now();const g={venc:[],hoje:[],amanha:[]};
