@@ -106,7 +106,7 @@ function layout(e,cfg){
   if(e.obs)B.push({k:'text',t:e.obs,fs:5.6,b:0});
   B.push({k:'hl'});
   const F=[];
-  if(e.resp)F.push({t:'RESP.: '+e.resp.toUpperCase(),fs:6.2,b:1});
+  if(e.resp)F.push({t:'RESP.: '+nomeCurto(e.resp),fs:6.2,b:1});
   if(cfg.nome)F.push({t:cfg.nome.toUpperCase(),fs:5.2,b:1});
   if(cfg.cnpj)F.push({t:'CNPJ: '+cfg.cnpj,fs:5,b:0});
   for(const s of String(cfg.end||'').split(/\s*\|\s*|\n/).filter(Boolean))F.push({t:s.toUpperCase(),fs:5,b:0});
@@ -171,6 +171,8 @@ async function baixarPDF(list){
 }
 function baixaCSV(nome,rows){const t='﻿'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');salvarArquivo(nome,new Blob([t],{type:'text/csv;charset=utf-8'}))}
 
+/* nome na etiqueta: se for longo, primeiro + último sobrenome */
+const nomeCurto=n=>{n=String(n||'').trim().toUpperCase().replace(/\s+/g,' ');if(n.length<=20)return n;const w=n.split(' ').filter(x=>!/^(DE|DA|DO|DOS|DAS|E)$/.test(x));return w.length>1?w[0]+' '+w[w.length-1]:n};
 /* ---------- equipe: quem está usando ---------- */
 const equipe=()=>Array.isArray(S.cfg.equipe)?S.cfg.equipe.filter(p=>p&&p.n):String(S.cfg.resp||'').split(',').map(s=>s.trim()).filter(Boolean).map(n=>({n,pin:''}));
 let USER=lsGet('lapo-user',null)??(()=>{try{return localStorage.getItem('lapo-resp')||''}catch{return''}})();
