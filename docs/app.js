@@ -240,7 +240,7 @@ function renderEtq(){
   $('#respL').innerHTML=equipe().map(p=>`<option value="${esc(p.n)}">`).join('');
   prev();
 }
-$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eMais').open=p.tipo==='Insumo'||S.ori==='recebimento'}renderEtq();recalc()});
+$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eMais').open=p.tipo==='Insumo'||S.ori==='recebimento';if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
 $('#eOri').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.ori=b.dataset.o;if(S.ori==='recebimento')$('#eMais').open=true;renderEtq()});
 $('#eCons').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.cons=b.dataset.c;renderEtq();recalc()});
 $('#eMan').addEventListener('change',recalc);
@@ -294,6 +294,7 @@ $('#fvIn').addEventListener('change',async()=>{const f=$('#fvIn').files[0];if(!f
   }catch(e){$('#fvMsg').textContent='Não consegui ler a foto ('+(e&&e.message||'erro')+'). Digite a validade.'}
   finally{$('#fvBtn').disabled=false}});
 $('#fvOk').addEventListener('change',prev);
+$('#eFd').addEventListener('input',()=>{const p=S.prod[$('#eProd').value];const n=parseInt($('#eFd').value)||0;if(p&&p.cx&&n>0)$('#eCop').value=Math.min(200,n*p.cx)});
 
 async function salvarEtq(pdf){
   const f=formEtq();if(!f.pid){toast('Escolha um produto.');return}
@@ -402,15 +403,15 @@ function renderProd(){
   $('#subL').innerHTML=[...new Set(prodList().map(p=>p.sub).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('');
   $('#grpL').innerHTML=grupos().map(g=>`<option value="${esc(g)}">`).join('');
   const q=$('#pBusca').value.trim().toLowerCase();const ps=prodList().filter(p=>!q||p.nome.toLowerCase().includes(q));
-  $('#pTab').innerHTML=ps.length?`<table class="stack"><thead><tr><th>Produto</th><th>Padrão</th><th>Validades</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><b>${esc(p.nome)}</b><br><span class="note">${esc([[p.grupo,p.sub].filter(Boolean).join(' / '),p.tipo,p.un,p.ctl?'controlado':''].filter(Boolean).join(' · '))}</span></td><td>${esc(consN(p.pad))}</td><td>${CONS.filter(c=>num(p.val?.[c[0]])!=null).map(c=>esc(c[1])+' '+esc(p.val[c[0]])+(c[0]==='quente'?'h':'d')).join(' · ')||'–'}</td><td><button class="sm" data-ed="${esc(p.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty">${Object.keys(S.prod).length?'Nenhum produto encontrado.':'Nenhum produto cadastrado ainda. Use o formulário ao lado.'}</div>`;
+  $('#pTab').innerHTML=ps.length?`<table class="stack"><thead><tr><th>Produto</th><th>Padrão</th><th>Validades</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><b>${esc(p.nome)}</b><br><span class="note">${esc([[p.grupo,p.sub].filter(Boolean).join(' / '),p.tipo,p.un,p.cx?`fardo c/ ${p.cx}${p.qp?' × '+fnum(p.qp)+' '+(p.un||''):''}`:'',p.ctl?'controlado':''].filter(Boolean).join(' · '))}</span></td><td>${esc(consN(p.pad))}</td><td>${CONS.filter(c=>num(p.val?.[c[0]])!=null).map(c=>esc(c[1])+' '+esc(p.val[c[0]])+(c[0]==='quente'?'h':'d')).join(' · ')||'–'}</td><td><button class="sm" data-ed="${esc(p.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty">${Object.keys(S.prod).length?'Nenhum produto encontrado.':'Nenhum produto cadastrado ainda. Use o formulário ao lado.'}</div>`;
 }
-function fillP(p){S.editP=p?p.id:null;$('#pGrp').value=p?.grupo||'';$('#pSub').value=p?.sub||'';$('#pCtl').checked=!!p?.ctl;$('#pTit').textContent=p?'Editar produto':'Novo produto';$('#pNome').value=p?.nome||'';$('#pTipo').value=p?.tipo||'Produção própria';$('#pUn').value=p?.un||'kg';$('#pMin').value=p?.min??'';$('#pPad').value=p?.pad||'resfriado';for(const c of CONS)$('#v-'+c[0]).value=p?.val?.[c[0]]??'';$('#pDel').hidden=!p}
+function fillP(p){S.editP=p?p.id:null;$('#pGrp').value=p?.grupo||'';$('#pSub').value=p?.sub||'';$('#pCtl').checked=!!p?.ctl;$('#pTit').textContent=p?'Editar produto':'Novo produto';$('#pNome').value=p?.nome||'';$('#pTipo').value=p?.tipo||'Produção própria';$('#pUn').value=p?.un||'kg';$('#pMin').value=p?.min??'';$('#pCx').value=p?.cx??'';$('#pQp').value=p?.qp??'';$('#pPad').value=p?.pad||'resfriado';for(const c of CONS)$('#v-'+c[0]).value=p?.val?.[c[0]]??'';$('#pDel').hidden=!p}
 $('#pBusca').addEventListener('input',renderProd);
 $('#pTab').addEventListener('click',ev=>{const b=ev.target.closest('button[data-ed]');if(b){fillP(S.prod[b.dataset.ed]);$('#pNome').focus()}});
 $('#pNovo').addEventListener('click',()=>fillP(null));
 $('#pDel').addEventListener('click',async()=>{const p=S.prod[S.editP];if(!p)return;const i=await ask('Excluir '+p.nome+'?','As etiquetas já geradas continuam no estoque.',['Excluir','Cancelar']);if(i===0){await del('produtos',p.id);fillP(null);toast('Produto excluído.')}});
 $('#fP').addEventListener('submit',async ev=>{ev.preventDefault();const nome=$('#pNome').value.trim();if(!nome)return;const id=S.editP||('P'+uid());const val={};for(const c of CONS){const v=num($('#v-'+c[0]).value);if(v!=null)val[c[0]]=v}
-  const p={id,nome,grupo:$('#pGrp').value.trim(),sub:$('#pSub').value.trim(),ctl:$('#pCtl').checked,tipo:$('#pTipo').value,un:$('#pUn').value,min:num($('#pMin').value),pad:$('#pPad').value,val,mov:Date.now()};
+  const p={id,nome,grupo:$('#pGrp').value.trim(),sub:$('#pSub').value.trim(),ctl:$('#pCtl').checked,tipo:$('#pTipo').value,un:$('#pUn').value,min:num($('#pMin').value),cx:num($('#pCx').value),qp:num($('#pQp').value),pad:$('#pPad').value,val,mov:Date.now()};
   await put('produtos',id,p);toast('Produto salvo.');fillP(null)});
 
 /* ---------- Ajustes ---------- */
