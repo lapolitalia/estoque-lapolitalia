@@ -33,7 +33,9 @@
         <div class="seg" id="eOri"><button type="button" data-o="producao">Produção / manipulação</button><button type="button" data-o="recebimento">Recebimento</button></div>
         <div id="eNfW" hidden><button type="button" id="eNfBtn" class="pri" style="width:100%;margin-top:10px">📄 Receber por nota fiscal <span id="eNfN"></span></button></div>
         <label for="eProd">Produto</label>
-        <div class="eprod"><span id="eFoto"></span><select id="eProd"></select></div>
+        <div class="eprod" hidden><span id="eFoto"></span><select id="eProd"></select></div>
+        <div id="pkEsc" class="pkesc" hidden></div>
+        <div id="pkW"><input id="pkQ" type="search" placeholder="🔎 Buscar produto pelo nome…" autocomplete="off" data-leitor-nao><div id="pkSet" class="pkset"></div><div id="pkL" class="pkl"></div></div>
         <label>Conservação</label>
         <div class="seg" id="eCons"></div>
         <div class="row">

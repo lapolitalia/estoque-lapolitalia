@@ -114,3 +114,15 @@ dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);
 .rdi{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
 
 .avd #avL{max-height:55vh;overflow:auto}.avd h4{margin:12px 0 6px;font-size:17px}.avd .av-v{color:#c4161c}.avd .av-h{color:#c25a00}.avd .av-a{color:#8a6d00}.avd ul{list-style:none;margin:0;padding:0}.avd li{padding:6px 0;border-bottom:1px solid #eee;display:flex;flex-direction:column}.avd li span{font-size:13px;color:#666}
+
+#pkW{margin-top:4px}#pkQ{width:100%;margin-bottom:10px}
+.pkset{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:10px}
+.pkset button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;min-height:84px;font-size:14px;line-height:1.15;text-align:center}
+.pkset button span{font-size:28px}.pkset button small{font-size:12px;opacity:.7}
+.pkset button.on{outline:3px solid #c4161c;background:#fff3f0}
+.pkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:420px;overflow:auto;padding:2px}
+.pkl button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px;min-height:60px;font-size:15px;line-height:1.2}
+.pkl button.fora{opacity:.6}.pkl .th{flex:none}
+.pkesc{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid #c4161c;border-radius:12px;background:#fff8f6}.pkesc b{flex:1;font-size:17px}
+.eprod[hidden],.pkesc[hidden],#pkW[hidden]{display:none}
+.pkset button.on{color:inherit}

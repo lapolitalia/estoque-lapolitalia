@@ -291,6 +291,42 @@ function balAviso(qs,un){const c=S.cfg||{};const kg=qs.map(q=>conv(q,un,'kg')).f
   if(c.balE>0&&kg.some(q=>q>=(c.balMin||0)&&Math.abs(q/c.balE-Math.round(q/c.balE))>1e-6))av.push(`A balança marca de ${fnum(c.balE)} em ${fnum(c.balE)} kg; confira o peso.`);return av.join(' ')}
 function prev(){const e={...formEtq(),cod:'LP7K2QM9'};if(!e.nome)e.nome='Escolha um produto';$('#prev').innerHTML=toSVG(layout(e,S.cfg));const p=S.prod[$('#eProd').value];
   $('#prevInfo').textContent=`Etiqueta ${S.cfg.w} × ${S.cfg.h} mm`+(p&&!valPara(p,S.cons,1)?' · este produto não tem prazo cadastrado para '+consN(S.cons).toLowerCase()+', preencha a validade':'');const qs=pesos().length?pesos():(num($('#eQtd').value)>0?[num($('#eQtd').value)]:[]);const ba=balAviso(qs,$('#eUn').value);if(ba)$('#prevInfo').textContent+=' · ⚠ '+ba}
+
+/* ---------- escolha do produto por setor ---------- */
+const SETORES=[['top','⭐','Mais usados'],['proc','⚙️','Em processo'],['pronto','🍽️','Prontos'],
+  ['carnes','🥩','Carnes',['Carnes bovinas','Suínos','Frango','Peixes e frutos do mar']],['lat','🧀','Laticínios',['Laticínios']],
+  ['hort','🥬','Hortifrúti',['Hortifrúti','Legumes congelados']],['merc','🌾','Mercearia e temperos',['Mercearia e secos','Temperos','Sementes e castanhas','Conservas']],
+  ['molho','🍅','Molhos e recheios',['Molhos','Recheios']],['massa','🍝','Massas',['Massas','Massas recheadas e lasanhas']],
+  ['prato','🍲','Pratos, sopas e marmitas',['Pratos e acompanhamentos','Sopas e caldos','Marmitas']],
+  ['doce','🍰','Doces e sobremesas',['Sobremesas e doces','Cremes, caldas e coberturas','Bolos e cucas']],['salg','🥟','Salgados',['Salgados e biscoitos']],
+  ['emb','📦','Embalagens',['Embalagens']]];
+const GSET={};for(const s of SETORES)if(s[3])for(const g of s[3])GSET[g]=s[0];
+const setorDe=p=>GSET[p.grupo]||'out';
+const noModo=p=>S.ori==='recebimento'?p.tipo==='Insumo'||!p.tipo:p.tipo&&p.tipo!=='Insumo';
+const semAc=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function maisUsados(){const lim=Date.now()-30*864e5,n={};for(const e of S.all||[])if(e.pid&&(e.man||e.mov||0)>lim)n[e.pid]=(n[e.pid]||0)+1;
+  return Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([id])=>S.prod[id]).filter(p=>p&&noModo(p)).slice(0,12)}
+function pkItens(){const q=semAc($('#pkQ').value.trim());const todos=prodList();
+  if(q){const ws=q.split(/\s+/);return todos.filter(p=>{const t=semAc(p.nome+' '+(p.nomeCompra||'')+' '+(p.grupo||''));return ws.every(w=>t.includes(w))}).sort((a,b)=>(noModo(b)-noModo(a))).slice(0,60)}
+  const k=S.pkSet||'top',ps=todos.filter(noModo);
+  if(k==='top')return maisUsados();if(k==='proc')return ps.filter(p=>p.tipo==='Pré-preparo');if(k==='pronto')return ps.filter(p=>p.tipo==='Pronto da cozinha');
+  return ps.filter(p=>setorDe(p)===k)}
+function renderPk(){const sel=S.prod[$('#eProd').value],ab=!sel||S.pkAberto;
+  $('#pkEsc').hidden=ab;$('#pkW').hidden=!ab;
+  if(sel)$('#pkEsc').innerHTML=`${thumb(sel)}<b>${esc(sel.nome)}</b><button type="button" class="sm" id="pkTroca">Trocar</button>`;
+  if(!ab)return;const ps=prodList().filter(noModo),cont={top:maisUsados().length,proc:ps.filter(p=>p.tipo==='Pré-preparo').length,pronto:ps.filter(p=>p.tipo==='Pronto da cozinha').length};
+  for(const p of ps){const k=setorDe(p);cont[k]=(cont[k]||0)+1}
+  if(!S.pkUser||!S.pkSet||(!cont[S.pkSet]&&S.pkSet!=='top'))S.pkSet=cont.top?'top':(S.ori==='recebimento'?'carnes':'proc');
+  const lst=[...SETORES,['out','📋','Outros']].filter(s=>s[0]==='top'||cont[s[0]]);
+  $('#pkSet').innerHTML=lst.map(s=>`<button type="button" data-s="${s[0]}" class="${S.pkSet===s[0]&&!$('#pkQ').value?'on':''}"><span>${s[1]}</span>${esc(s[2])}<small>${s[0]==='top'?'':cont[s[0]]}</small></button>`).join('');
+  const it=pkItens();
+  $('#pkL').innerHTML=it.length?it.map(p=>`<button type="button" data-id="${esc(p.id)}" class="${noModo(p)?'':'fora'}">${thumb(p)}<span>${esc(p.nome)}</span></button>`).join(''):`<p class="note">${$('#pkQ').value?'Nenhum produto com esse nome.':S.pkSet==='top'?'Os produtos mais etiquetados nos últimos 30 dias aparecem aqui. Escolha um setor acima.':'Nada neste setor.'}</p>`}
+function escolheProd(id){const sel=$('#eProd');sel.value=id;S.pkAberto=false;$('#pkQ').value='';sel.dispatchEvent(new Event('change'));renderPk()}
+$('#pkSet').addEventListener('click',ev=>{const b=ev.target.closest('button[data-s]');if(!b)return;S.pkSet=b.dataset.s;S.pkUser=true;$('#pkQ').value='';renderPk()});
+$('#pkL').addEventListener('click',ev=>{const b=ev.target.closest('button[data-id]');if(b)escolheProd(b.dataset.id)});
+$('#pkQ').addEventListener('input',renderPk);
+$('#pkQ').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const b=$('#pkL button[data-id]');if(b)escolheProd(b.dataset.id)}});
+$('#pkEsc').addEventListener('click',ev=>{if(ev.target.closest('#pkTroca')){S.pkAberto=true;renderPk();$('#pkQ').focus()}});
 function renderEtq(){
   const sel=$('#eProd'),cur=sel.value,ps=prodList();
   const grp={};for(const p of ps)(grp[p.grupo||p.tipo||'Outros']??=[]).push(p);
@@ -299,6 +335,7 @@ function renderEtq(){
   for(const b of document.querySelectorAll('#eOri button'))b.classList.toggle('on',b.dataset.o===S.ori);nfBtnUpd();$('#eManL').textContent=S.ori==='recebimento'?'Recebido em':'Manipulação';
   $('#eCons').innerHTML=CONS.map(c=>`<button type="button" data-c="${c[0]}" class="${S.cons===c[0]?'on':''}">${c[1]}</button>`).join('');
   $('#respL').innerHTML=equipe().map(p=>`<option value="${esc(p.n)}">`).join('');
+  if(!document.activeElement||document.activeElement.id!=='pkQ')renderPk();
   prev();
 }
 $('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();S.rd=[];rdRender();if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eRs').value='';$('#eMais').open=p.tipo==='Insumo'||S.ori==='recebimento';if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);$('#ePes').value='';if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
