@@ -490,13 +490,14 @@ $('#fP').addEventListener('submit',async ev=>{ev.preventDefault();const nome=$('
 const eqRow=p=>`<div class="eq"><input placeholder="Nome" value="${esc(p.n||'')}" aria-label="Nome"><input placeholder="PIN (opcional)" inputmode="numeric" maxlength="4" value="${esc(p.pin||'')}" aria-label="PIN"><button type="button" class="sm" data-rm>Remover</button></div>`;
 function fillA(){const c=S.cfg;$('#aSt').value=c.status||'';$('#aImp').value=c.impressora||'';$('#aBal').value=c.balanca||'';$('#aBalMin').value=c.balMin!=null?fnum(c.balMin):'';$('#aBalE').value=c.balE!=null?fnum(c.balE):'';$('#aMail').value=c.alerta||'';$('#aNome').value=c.nome||'';$('#aCnpj').value=c.cnpj||'';$('#aFone').value=c.fone||'';$('#aEnd').value=c.end||'';$('#aTam').value=[...$('#aTam').options].some(o=>o.value===c.tam)?c.tam:'custom';$('#aW').value=c.w;$('#aH').value=c.h;$('#aFol').value=c.folha||'rolo';$('#aQr').checked=c.qr!==false;$('#aPerg').checked=c.perguntar!==false;$('#aCus').style.display=$('#aTam').value==='custom'?'':'none';
   const eq=equipe();$('#aEq').innerHTML=(eq.length?eq:[{n:'',pin:''}]).map(eqRow).join('')}
-$('#aEqAdd').addEventListener('click',()=>{$('#aEq').insertAdjacentHTML('beforeend',eqRow({}));$('#aEq').lastElementChild.querySelector('input').focus()});
-$('#aEq').addEventListener('click',ev=>{const b=ev.target.closest('button[data-rm]');if(b)b.parentElement.remove()});
+$('#fA').addEventListener('input',()=>{S.aSujo=true});
+$('#aEqAdd').addEventListener('click',()=>{S.aSujo=true;$('#aEq').insertAdjacentHTML('beforeend',eqRow({}));$('#aEq').lastElementChild.querySelector('input').focus()});
+$('#aEq').addEventListener('click',ev=>{const b=ev.target.closest('button[data-rm]');if(b){S.aSujo=true;b.parentElement.remove()}});
 $('#aTam').addEventListener('change',()=>{const v=$('#aTam').value;$('#aCus').style.display=v==='custom'?'':'none';if(v!=='custom'){const[w,h]=v.split('x');$('#aW').value=w;$('#aH').value=h}});
 $('#fA').addEventListener('submit',async ev=>{ev.preventDefault();const w=Math.max(20,Math.min(200,+$('#aW').value||60)),h=Math.max(15,Math.min(250,+$('#aH').value||40));
   const eq=[...$('#aEq').querySelectorAll('.eq')].map(r=>{const[a,b]=r.querySelectorAll('input');return{n:a.value.trim(),pin:b.value.replace(/\D/g,'').slice(0,4)}}).filter(p=>p.n);
   const c={...S.cfg,impressora:$('#aImp').value.trim(),balanca:$('#aBal').value.trim(),balMin:num($('#aBalMin').value),balE:num($('#aBalE').value),alerta:$('#aMail').value.split(/[,;\s]+/).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)).join(', '),status:$('#aSt').value.trim(),nome:$('#aNome').value.trim(),cnpj:$('#aCnpj').value.trim(),fone:$('#aFone').value.trim(),end:$('#aEnd').value.trim(),equipe:eq,resp:eq.map(p=>p.n).join(', '),perguntar:$('#aPerg').checked,tam:$('#aTam').value,w,h,folha:$('#aFol').value,qr:$('#aQr').checked};
-  await put('config','geral',c);toast('Ajustes salvos.')});
+  S.aSujo=false;await put('config','geral',c);toast(eq.length?'Ajustes salvos. Equipe: '+eq.map(p=>p.n).join(', ')+'.':'Ajustes salvos.')});
 $('#aConMostra').addEventListener('click',()=>{const box=$('#aConQr');box.hidden=!box.hidden;if(box.hidden)return;const q=qrcode(0,'L');q.addData(linkConexao());q.make();$('#aConImg').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})});
 $('#aConCopia').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(linkConexao());toast('Link copiado. Envie só para quem pode usar o estoque.')}catch{toast('Não consegui copiar neste aparelho.')}});
 $('#aSai').addEventListener('click',async()=>{const n=fila.length;const i=await ask('Desconectar este aparelho?',n?`Atenção: ${n} registro(s) ainda não foram enviados e serão perdidos.`:'Os dados continuam na planilha. Para usar de novo, será preciso ler o QR de conexão.',['Desconectar','Cancelar']);if(i!==0)return;
@@ -629,9 +630,9 @@ function route(){
   if(/^#conectar=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname)}catch{}if(CONN)toast('Este aparelho já está conectado.');else{mostraConn();conectar(h)}return}
   const hm=location.hash.slice(1).toUpperCase().match(/^LP[A-Z0-9]{6}$/);let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'etiquetar';
   if(hm){S.pend=hm[0];v=S.cont?'contagem':'validades';try{history.replaceState(null,'','#'+v)}catch{}setTimeout(checaPend,0)}
-  for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+v);if(v==='ajustes')fillA()}
+  for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+v);if(v!=='ajustes'&&S.aSujo){S.aSujo=false;$('#fA').requestSubmit()}if(v==='ajustes'&&!S.aSujo)fillA()}
 addEventListener('hashchange',route);
-function render(){setTimeout(checaPend,0);$('#emp').textContent=S.cfg.nome||'';renderEtq();renderVal();renderEst();renderProd();if(!document.activeElement||!document.activeElement.closest('#cBox'))renderCont();setSync();if(location.hash==='#ajustes'&&!document.activeElement?.closest('#fA'))fillA()}
+function render(){setTimeout(checaPend,0);$('#emp').textContent=S.cfg.nome||'';renderEtq();renderVal();renderEst();renderProd();if(!document.activeElement||!document.activeElement.closest('#cBox'))renderCont();setSync();if(location.hash==='#ajustes'&&!S.aSujo&&!document.activeElement?.closest('#fA'))fillA()}
 
 let iniciado=false;
 function iniciar(){
