@@ -535,7 +535,10 @@ $('#rdAdd').addEventListener('click',rdAdd);$('#rdCod').addEventListener('keydow
 $('#rdCam').addEventListener('click',()=>abrirCamera(t=>{$('#rdCod').value=codeOf(t);const e=S.etq[codeOf(t)];$('#rdQ').placeholder=e&&resta(e)!=null?'resta '+fnum(resta(e))+' '+e.un:'Peso usado';$('#rdQ').focus()}));
 $('#rdL').addEventListener('click',ev=>{const b=ev.target.closest('button[data-rdx]');if(b){S.rd.splice(+b.dataset.rdx,1);rdRender()}});
 for(const id of['eQtd','eCop'])$('#'+id).addEventListener('input',rdRes);
-function renderRd(){const lim=Date.now()-90*864e5,g={};
+function renderDs(){const lim=Date.now()-90*864e5,g={};for(const e of S.all)if(e.status==='descartado'&&(e.mov||0)>=lim){const o=g[e.pid||e.nome]??={nome:e.nome,n:0,q:0,un:e.un,v:0,sem:0};o.n++;const q=num(e.rest??e.qtd)||0;o.q+=conv(q,e.un,o.un)||0;const cu=e.custoUn!=null?e.custoUn:custoDe(e.pid);if(cu!=null)o.v+=cu*q;else o.sem++}
+  const rows=Object.values(g).sort((a,b)=>b.v-a.v||b.n-a.n),tv=rows.reduce((a,o)=>a+o.v,0);
+  $('#dsTab').innerHTML=rows.length?`<p class="note" style="margin-top:0">Total descartado: <b>R$ ${brl(tv)}</b> em ${rows.reduce((a,o)=>a+o.n,0)} etiquetas.</p><table class="stack"><thead><tr><th>Produto</th><th class="num">Etiquetas</th><th class="num">Quantidade</th><th class="num">Valor</th></tr></thead><tbody>${rows.map(o=>`<tr><td><b>${esc(o.nome)}</b></td><td class="num">${o.n}</td><td class="num">${esc(fnum(r3(o.q))+' '+(o.un||''))}</td><td class="num">${o.v?'R$ '+brl(o.v):'–'}${o.sem?' <span class="note">('+o.sem+' sem custo)</span>':''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum descarte nos últimos 90 dias.</div>'}
+function renderRd(){renderDs();const lim=Date.now()-90*864e5,g={};
   for(const e of S.all)if(e.rend&&e.criado>=lim)for(const x of e.rend.ins){const k=e.pid+'|'+x.pid+'|'+(x.forn||'');const o=g[k]??={out:e.nome,in:x.nome,forn:x.forn||'(sem fornecedor)',n:0,qi:0,qo:0,c:0,cq:0};
     const share=e.rend.qIn>0?conv(x.q,x.un,'kg')/e.rend.qIn:0;o.n++;o.qi+=conv(x.q,x.un,'kg');o.qo+=e.rend.qOut*share;if(x.custoUn!=null){o.c+=x.custoUn*x.q;o.cq+=e.rend.qOut*share}}
   const rows=Object.values(g).sort((a,b)=>a.out.localeCompare(b.out,'pt')||((1-b.qo/b.qi)-(1-a.qo/a.qi)));
