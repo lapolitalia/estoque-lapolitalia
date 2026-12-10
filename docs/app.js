@@ -293,7 +293,7 @@ function prev(){const e={...formEtq(),cod:'LP7K2QM9'};if(!e.nome)e.nome='Escolha
   $('#prevInfo').textContent=`Etiqueta ${S.cfg.w} × ${S.cfg.h} mm`+(p&&!valPara(p,S.cons,1)?' · este produto não tem prazo cadastrado para '+consN(S.cons).toLowerCase()+', preencha a validade':'');const qs=pesos().length?pesos():(num($('#eQtd').value)>0?[num($('#eQtd').value)]:[]);const ba=balAviso(qs,$('#eUn').value);if(ba)$('#prevInfo').textContent+=' · ⚠ '+ba}
 
 /* ---------- escolha do produto por setor ---------- */
-const SETORES=[['top','⭐','Mais usados'],['proc','⚙️','Em processo'],['pronto','🍽️','Prontos'],
+const SETORES=[['top','⭐','Mais usados'],['acab','✅','Acabado'],
   ['carnes','🥩','Carnes',['Carnes bovinas','Suínos','Frango','Peixes e frutos do mar']],['lat','🧀','Laticínios',['Laticínios']],
   ['hort','🥬','Hortifrúti',['Hortifrúti','Legumes congelados']],['merc','🌾','Mercearia e temperos',['Mercearia e secos','Temperos','Sementes e castanhas','Conservas']],
   ['molho','🍅','Molhos e recheios',['Molhos','Recheios']],['massa','🍝','Massas',['Massas','Massas recheadas e lasanhas']],
@@ -309,14 +309,14 @@ function maisUsados(){const lim=Date.now()-30*864e5,n={};for(const e of S.all||[
 function pkItens(){const q=semAc($('#pkQ').value.trim());const todos=prodList();
   if(q){const ws=q.split(/\s+/);return todos.filter(p=>{const t=semAc(p.nome+' '+(p.nomeCompra||'')+' '+(p.grupo||''));return ws.every(w=>t.includes(w))}).sort((a,b)=>(noModo(b)-noModo(a))).slice(0,60)}
   const k=S.pkSet||'top',ps=todos.filter(noModo);
-  if(k==='top')return maisUsados();if(k==='proc')return ps.filter(p=>p.tipo==='Pré-preparo');if(k==='pronto')return ps.filter(p=>p.tipo==='Pronto da cozinha');
+  if(k==='top')return maisUsados();if(k==='acab')return ps.filter(p=>p.tipo==='Pré-preparo'||p.tipo==='Pronto da cozinha');
   return ps.filter(p=>setorDe(p)===k)}
 function renderPk(){const sel=S.prod[$('#eProd').value],ab=!sel||S.pkAberto;
   $('#pkEsc').hidden=ab;$('#pkW').hidden=!ab;
   if(sel)$('#pkEsc').innerHTML=`${thumb(sel)}<b>${esc(sel.nome)}</b><button type="button" class="sm" id="pkTroca">Trocar</button>`;
-  if(!ab)return;const ps=prodList().filter(noModo),cont={top:maisUsados().length,proc:ps.filter(p=>p.tipo==='Pré-preparo').length,pronto:ps.filter(p=>p.tipo==='Pronto da cozinha').length};
+  if(!ab)return;const ps=prodList().filter(noModo),cont={top:maisUsados().length,acab:ps.filter(p=>p.tipo==='Pré-preparo'||p.tipo==='Pronto da cozinha').length};
   for(const p of ps){const k=setorDe(p);cont[k]=(cont[k]||0)+1}
-  if(!S.pkUser||!S.pkSet||(!cont[S.pkSet]&&S.pkSet!=='top'))S.pkSet=cont.top?'top':(S.ori==='recebimento'?'carnes':'proc');
+  if(!S.pkUser||!S.pkSet||(!cont[S.pkSet]&&S.pkSet!=='top'))S.pkSet=cont.top?'top':(S.ori==='recebimento'?'carnes':'acab');
   const lst=[...SETORES,['out','📋','Outros']].filter(s=>s[0]==='top'||cont[s[0]]);
   $('#pkSet').innerHTML=lst.map(s=>`<button type="button" data-s="${s[0]}" class="${S.pkSet===s[0]&&!$('#pkQ').value?'on':''}"><span>${s[1]}</span>${esc(s[2])}<small>${s[0]==='top'?'':cont[s[0]]}</small></button>`).join('');
   const it=pkItens();
