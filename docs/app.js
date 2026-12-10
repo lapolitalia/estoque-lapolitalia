@@ -86,6 +86,10 @@ async function conectar(texto){
 $('#connCam').addEventListener('click',()=>abrirCamera(t=>conectar(t)));
 $('#connOk').addEventListener('click',()=>conectar($('#connLink').value));
 
+/* código de barras Code 128 (B) para leitores 1D */
+const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+function code128(t){const v=[104];for(const ch of String(t))v.push(Math.max(0,Math.min(94,ch.charCodeAt(0)-32)));let ck=104;for(let i=1;i<v.length;i++)ck+=v[i]*i;v.push(ck%103,106);return v.map(x=>C128[x]).join('').split('').map(Number)}
+function barPlan(p){const ws=code128(p.code),mods=ws.reduce((a,b)=>a+b,0),dot=25.4/203;let mw=Math.floor(Math.min(.38,(p.w-2.5)/mods)/dot)*dot;if(mw<dot)mw=Math.min(.38,(p.w-2.5)/mods);const bw=mods*mw,x0=p.x+Math.max(0,(p.w-bw)/2)*0;const R=[];let x=x0,bar=true;for(const w of ws){if(bar)R.push([x,w*mw]);x+=w*mw;bar=!bar}return R}
 /* ---------- layout da etiqueta (mm) ---------- */
 const cv=document.createElement('canvas').getContext('2d');
 const PT=0.3528;
@@ -111,13 +115,14 @@ function layout(e,cfg){
   if(cfg.cnpj)F.push({t:'CNPJ: '+cfg.cnpj,fs:5,b:0});
   for(const s of String(cfg.end||'').split(/\s*\|\s*|\n/).filter(Boolean))F.push({t:s.toUpperCase(),fs:5,b:0});
   if(cfg.fone)F.push({t:'FONE: '+cfg.fone,fs:5,b:0});
+  const BH=e.cod?6.2:0;if(BH)F.push({bar:1});
   F.push({t:'#'+(e.cod||''),fs:7.2,b:1,code:1});
   const LH=1.3,hlH=1.6;
   const hOf=b=>b.k==='hl'?hlH:b.k==='title'?b.fs*PT*LH*2:b.fs*PT*LH;
-  const need=B.reduce((s,b)=>s+(b.k==='hl'?0:hOf(b)),0)+F.reduce((s,f)=>s+f.fs*PT*LH,0);
-  const fixed=B.filter(b=>b.k==='hl').length*hlH+1;
+  const need=B.reduce((s,b)=>s+(b.k==='hl'?0:hOf(b)),0)+F.reduce((s,f)=>s+(f.bar?0:f.fs*PT*LH),0);
+  const fixed=B.filter(b=>b.k==='hl').length*hlH+1+BH;
   const k=Math.min(1.35,Math.max(.45,(H-2*m-fixed)/need));
-  B.forEach(b=>{if(b.fs)b.fs*=k});F.forEach(f=>f.fs*=k);
+  B.forEach(b=>{if(b.fs)b.fs*=k});F.forEach(f=>{if(f.fs)f.fs*=k});
   let y=m;
   for(const b of B){
     if(b.k==='title'){const words=b.t.split(/\s+/);let a='',out=[];for(const w of words){const tr=a?a+' '+w:w;if(tw(tr,b.fs,1)<=full||!a)a=tr;else{out.push(a);a=w}}out.push(a);if(out.length>2)out=[out[0],out.slice(1).join(' ')];
@@ -131,11 +136,11 @@ function layout(e,cfg){
     if(v)P.push({t:'text',x:W-m,y:y+b.fs*PT*.95,fs:vfs,b:b.vb,s:v,a:'r'});
     y+=b.fs*PT*LH;
   }
-  const fh=F.reduce((s,f)=>s+f.fs*PT*LH,0);
+  const fh=F.reduce((s,f)=>s+(f.bar?BH:f.fs*PT*LH),0);
   let fy=Math.max(y,H-m-fh);
   const qs=qrOn&&e.cod?Math.min(W*.3,Math.max(0,H-m-fy-.3),fh):0;
   const colW=full-(qs>5?qs+1.5:0);
-  for(const f of F){const[t,ff]=fitLine(f.t,f.fs,f.b,colW);P.push({t:'text',x:m,y:fy+f.fs*PT*.95,fs:ff,b:f.b,s:t});fy+=f.fs*PT*LH}
+  for(const f of F){if(f.bar){P.push({t:'bar',x:m,y:fy+.4,w:colW,h:BH-.9,code:e.cod});fy+=BH;continue}const[t,ff]=fitLine(f.t,f.fs,f.b,colW);P.push({t:'text',x:m,y:fy+f.fs*PT*.95,fs:ff,b:f.b,s:t});fy+=f.fs*PT*LH}
   if(qs>5)P.push({t:'qr',x:W-m-qs,y:H-m-qs,s:qs,code:e.cod});
   return{W,H,P};
 }
@@ -145,6 +150,7 @@ function toSVG(Lo){
   for(const p of Lo.P){
     if(p.t==='hl')o+=`<line x1="${p.x}" x2="${p.x+p.w}" y1="${p.y}" y2="${p.y}" stroke="#000" stroke-width="0.25"/>`;
     else if(p.t==='text')o+=`<text x="${p.x}" y="${p.y}" font-size="${p.fs*PT}" font-weight="${p.b?700:400}" fill="#000" text-anchor="${p.a==='c'?'middle':p.a==='r'?'end':'start'}">${esc(p.s)}</text>`;
+    else if(p.t==='bar')o+=`<path fill="#000" d="${barPlan(p).map(([x,w])=>`M${x.toFixed(3)} ${p.y.toFixed(3)}h${w.toFixed(3)}v${p.h.toFixed(3)}h-${w.toFixed(3)}z`).join('')}"/>`;
     else if(p.t==='qr'&&window.qrcode){const{n,M}=qrMat(p.code),c=p.s/n;o+=`<path fill="#000" d="${M.map(([r,cc])=>`M${(p.x+cc*c).toFixed(3)} ${(p.y+r*c).toFixed(3)}h${c.toFixed(3)}v${c.toFixed(3)}h-${c.toFixed(3)}z`).join('')}"/>`}
   }
   return o+'</svg>';
@@ -153,6 +159,7 @@ function drawPDF(doc,Lo,ox,oy){
   for(const p of Lo.P){
     if(p.t==='hl'){doc.setDrawColor(0);doc.setLineWidth(.25);doc.line(ox+p.x,oy+p.y,ox+p.x+p.w,oy+p.y)}
     else if(p.t==='text'){doc.setFont('helvetica',p.b?'bold':'normal');doc.setFontSize(p.fs);doc.setTextColor(0,0,0);doc.text(p.s,ox+p.x,oy+p.y,{align:p.a==='c'?'center':p.a==='r'?'right':'left'})}
+    else if(p.t==='bar'){doc.setFillColor(0,0,0);for(const[x,w]of barPlan(p))doc.rect(ox+x,oy+p.y,w,p.h,'F')}
     else if(p.t==='qr'){const{n,M}=qrMat(p.code),c=p.s/n;doc.setFillColor(0,0,0);for(const[r,cc]of M)doc.rect(ox+p.x+cc*c,oy+p.y+r*c,c+.01,c+.01,'F')}
   }
 }
