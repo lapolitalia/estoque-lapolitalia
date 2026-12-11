@@ -278,7 +278,7 @@ $('#camIn').addEventListener('change',async()=>{const f=$('#camIn').files[0];if(
   try{const t=await lerQR(f);if(!t){toast('Não achei o QR code na foto. Tente mais perto e com luz.');return}const cb=fotoCb;fotoCb=null;cb(t)}catch(err){toast('Não consegui ler a foto: '+(err&&err.message||'erro'))}});
 
 /* ---------- tela Etiquetar ---------- */
-const GICO={'Carnes bovinas':'🥩','Suínos':'🥓','Frango':'🍗','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes congelados':'🥦','Conservas':'🥫','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
+const GICO={'Grãos':'🌾','Carnes bovinas':'🥩','Suínos':'🥓','Frango':'🍗','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes congelados':'🥦','Conservas':'🥫','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
 const thumb=(p,cls='')=>p&&p.mini?`<img class="th ${cls}" src="${esc(p.mini)}" alt="">`:`<span class="th ${cls}" aria-hidden="true">${GICO[p&&p.grupo]||'🍽️'}</span>`;
 const prodList=()=>Object.values(S.prod).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
 function valPara(p,cons,man){if(!p||!p.val)return null;const v=num(p.val[cons]);if(v==null)return null;return man+(cons==='quente'?v*36e5:v*864e5)}
@@ -296,11 +296,11 @@ function prev(){const e={...formEtq(),cod:'LP7K2QM9'};if(!e.nome)e.nome='Escolha
 const SETORES=[
   ['gado','🐄','Carnes de gado',['Carnes bovinas']],['frango','🐔','Carnes de frango',['Frango']],['porco','🐷','Carne de porco',['Suínos']],
   ['peixe','🐟','Peixes',['Peixes e frutos do mar']],['lat','🧀','Laticínios',['Laticínios']],['hort','🥬','Hortifrúti',['Hortifrúti','Legumes congelados']],
-  ['temp','🧂','Temperos',['Temperos']],['ins','🌾','Insumos',['Mercearia e secos','Conservas','Sementes e castanhas']],['emb','📦','Embalagens',['Embalagens']],
+  ['temp','🧂','Temperos',['Temperos']],['graos','🌾','Grãos',['Grãos']],['ins','🛒','Insumos',['Mercearia e secos','Conservas','Sementes e castanhas']],['emb','📦','Embalagens',['Embalagens']],
   ['precheio','🥟','Recheios',['Recheios']],['pcob','🍮','Coberturas',['Cremes, caldas e coberturas']],['pmolho','🍅','Molhos',['Molhos']],
   ['pmassa','🍝','Massas',['Massas','Massas recheadas e lasanhas']],['pprato','🍲','Pratos',['Pratos e acompanhamentos','Sopas e caldos','Marmitas']],
   ['pdoce','🍰','Doces',['Sobremesas e doces','Bolos e cucas']],['psalg','🥐','Salgados',['Salgados e biscoitos']]];
-const SCOR={top:'#b8860b',gado:'#a1281e',frango:'#d08a00',porco:'#c2557a',peixe:'#1f6fb2',lat:'#3d7cc9',hort:'#2e8b57',temp:'#7a8f1f',ins:'#8d6e3f',emb:'#5f6b75',precheio:'#b5651d',pcob:'#8e44ad',pmolho:'#c4161c',pmassa:'#d35400',pprato:'#00838f',pdoce:'#ad1457',psalg:'#9a7b00',out:'#666'};
+const SCOR={top:'#b8860b',gado:'#a1281e',frango:'#d08a00',porco:'#c2557a',peixe:'#1f6fb2',lat:'#3d7cc9',hort:'#2e8b57',temp:'#7a8f1f',ins:'#8d6e3f',graos:'#b07d2b',emb:'#5f6b75',precheio:'#b5651d',pcob:'#8e44ad',pmolho:'#c4161c',pmassa:'#d35400',pprato:'#00838f',pdoce:'#ad1457',psalg:'#9a7b00',out:'#666'};
 const GSET={};for(const s of SETORES)if(s[3])for(const g of s[3])GSET[g]=s[0];
 const setorDe=p=>GSET[p.grupo]||'out';
 const noModo=p=>S.ori==='recebimento'?p.tipo==='Insumo'||!p.tipo:p.tipo&&p.tipo!=='Insumo';
