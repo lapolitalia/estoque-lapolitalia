@@ -1,5 +1,5 @@
 // Guarda os arquivos do app para abrir mesmo sem internet. Sempre tenta a versão nova primeiro.
-const C='estoque-v26';
+const C='estoque-v27';
 const ARQ=['./','index.html','style.css','app.js','manifest.webmanifest','icon-192.png','icon-512.png','vendor/qrcode.js','vendor/jspdf.umd.min.js','vendor/jsQR.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
