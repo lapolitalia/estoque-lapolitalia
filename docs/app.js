@@ -297,7 +297,7 @@ const SETORES=[['top','⭐','Mais usados'],
   ['gado','🐄','Carnes de gado',['Carnes bovinas']],['frango','🐔','Carnes de frango',['Frango']],['porco','🐷','Carne de porco',['Suínos']],
   ['peixe','🐟','Peixes',['Peixes e frutos do mar']],['lat','🧀','Laticínios',['Laticínios']],['hort','🥬','Hortifrúti',['Hortifrúti','Legumes congelados']],
   ['temp','🧂','Temperos',['Temperos']],['ins','🌾','Insumos',['Mercearia e secos','Conservas','Sementes e castanhas']],['emb','📦','Embalagens',['Embalagens']],
-  ['precheio','🥟','Pronto recheios',['Recheios']],['pcob','🍮','Pronto coberturas',['Cremes, caldas e coberturas']],['pmolho','🍅','Pronto molhos',['Molhos']],
+  ['precheio','🥟','Recheios',['Recheios']],['pcob','🍮','Pronto coberturas',['Cremes, caldas e coberturas']],['pmolho','🍅','Pronto molhos',['Molhos']],
   ['pmassa','🍝','Pronto massas',['Massas','Massas recheadas e lasanhas']],['pprato','🍲','Pronto pratos',['Pratos e acompanhamentos','Sopas e caldos','Marmitas']],
   ['pdoce','🍰','Pronto doces',['Sobremesas e doces','Bolos e cucas']],['psalg','🥐','Pronto salgados',['Salgados e biscoitos']]];
 const SCOR={top:'#b8860b',gado:'#a1281e',frango:'#d08a00',porco:'#c2557a',peixe:'#1f6fb2',lat:'#3d7cc9',hort:'#2e8b57',temp:'#7a8f1f',ins:'#8d6e3f',emb:'#5f6b75',precheio:'#b5651d',pcob:'#8e44ad',pmolho:'#c4161c',pmassa:'#d35400',pprato:'#00838f',pdoce:'#ad1457',psalg:'#9a7b00',out:'#666'};
