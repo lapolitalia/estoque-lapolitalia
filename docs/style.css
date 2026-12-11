@@ -126,3 +126,14 @@ dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);
 .pkesc{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid #c4161c;border-radius:12px;background:#fff8f6}.pkesc b{flex:1;font-size:17px}
 .eprod[hidden],.pkesc[hidden],#pkW[hidden]{display:none}
 .pkset button.on{color:inherit}
+
+/* setores: blocos coloridos compactos; produtos: cartões brancos com faixa de cor */
+.pkset{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.pkset button{--c:#666;min-height:68px;padding:6px 4px;font-size:13px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border:1.5px solid color-mix(in srgb,var(--c) 45%,#fff);border-radius:14px}
+.pkset button span{font-size:22px}.pkset button small{font-weight:400;color:#555}
+.pkset button.on{background:var(--c);color:#fff;border-color:var(--c);outline:none;box-shadow:0 3px 8px color-mix(in srgb,var(--c) 40%,transparent)}
+.pkset button.on small{color:#fff;opacity:.9}
+.pkh{--c:#666;margin:4px 0 8px;padding:8px 12px;border-radius:10px;background:var(--c);color:#fff;font-weight:700;font-size:16px}
+.pkh small{font-weight:400;opacity:.9;margin-left:6px}
+.pkl button{--c:#666;background:#fff;border:1px solid #e3ded6;border-left:6px solid var(--c);border-radius:8px;min-height:52px;font-weight:500}
+.pkl .th{width:36px;height:36px;font-size:20px}

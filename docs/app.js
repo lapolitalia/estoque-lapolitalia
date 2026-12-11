@@ -300,6 +300,7 @@ const SETORES=[['top','⭐','Mais usados'],
   ['precheio','🥟','Pronto recheios',['Recheios']],['pcob','🍮','Pronto coberturas',['Cremes, caldas e coberturas']],['pmolho','🍅','Pronto molhos',['Molhos']],
   ['pmassa','🍝','Pronto massas',['Massas','Massas recheadas e lasanhas']],['pprato','🍲','Pronto pratos',['Pratos e acompanhamentos','Sopas e caldos','Marmitas']],
   ['pdoce','🍰','Pronto doces',['Sobremesas e doces','Bolos e cucas']],['psalg','🥐','Pronto salgados',['Salgados e biscoitos']]];
+const SCOR={top:'#b8860b',gado:'#a1281e',frango:'#d08a00',porco:'#c2557a',peixe:'#1f6fb2',lat:'#3d7cc9',hort:'#2e8b57',temp:'#7a8f1f',ins:'#8d6e3f',emb:'#5f6b75',precheio:'#b5651d',pcob:'#8e44ad',pmolho:'#c4161c',pmassa:'#d35400',pprato:'#00838f',pdoce:'#ad1457',psalg:'#9a7b00',out:'#666'};
 const GSET={};for(const s of SETORES)if(s[3])for(const g of s[3])GSET[g]=s[0];
 const setorDe=p=>GSET[p.grupo]||'out';
 const noModo=p=>S.ori==='recebimento'?p.tipo==='Insumo'||!p.tipo:p.tipo&&p.tipo!=='Insumo';
@@ -318,9 +319,11 @@ function renderPk(){const sel=S.prod[$('#eProd').value],ab=!sel||S.pkAberto;
   for(const p of ps){const k=setorDe(p);cont[k]=(cont[k]||0)+1}
   if(!S.pkUser||!S.pkSet||(!cont[S.pkSet]&&S.pkSet!=='top'))S.pkSet=cont.top?'top':(S.ori==='recebimento'?'gado':'precheio');
   const lst=[...SETORES,['out','📋','Outros']].filter(s=>s[0]==='top'||cont[s[0]]);
-  $('#pkSet').innerHTML=lst.map(s=>`<button type="button" data-s="${s[0]}" class="${S.pkSet===s[0]&&!$('#pkQ').value?'on':''}"><span>${s[1]}</span>${esc(s[2])}<small>${s[0]==='top'?'':cont[s[0]]}</small></button>`).join('');
-  const it=pkItens();
-  $('#pkL').innerHTML=it.length?it.map(p=>`<button type="button" data-id="${esc(p.id)}" class="${noModo(p)?'':'fora'}">${thumb(p)}<span>${esc(p.nome)}</span></button>`).join(''):`<p class="note">${$('#pkQ').value?'Nenhum produto com esse nome.':S.pkSet==='top'?'Os produtos mais etiquetados nos últimos 30 dias aparecem aqui. Escolha um setor acima.':'Nada neste setor.'}</p>`}
+  $('#pkSet').innerHTML=lst.map(s=>`<button type="button" data-s="${s[0]}" style="--c:${SCOR[s[0]]||'#666'}" class="${S.pkSet===s[0]&&!$('#pkQ').value?'on':''}"><span>${s[1]}</span>${esc(s[2])}<small>${s[0]==='top'?'':cont[s[0]]}</small></button>`).join('');
+  const it=pkItens(),q=$('#pkQ').value.trim(),sx=lst.find(x=>x[0]===S.pkSet)||['out','📋','Outros'];
+  $('#pkH').style.setProperty('--c',q?'#444':SCOR[sx[0]]||'#666');
+  $('#pkH').innerHTML=q?`🔎 Resultado da busca <small>${it.length} produto${it.length===1?'':'s'}</small>`:`${sx[1]} ${esc(sx[2])} <small>${it.length} produto${it.length===1?'':'s'}</small>`;
+  $('#pkL').innerHTML=it.length?it.map(p=>`<button type="button" data-id="${esc(p.id)}" style="--c:${SCOR[setorDe(p)]||'#666'}" class="${noModo(p)?'':'fora'}">${thumb(p)}<span>${esc(p.nome)}</span></button>`).join(''):`<p class="note">${$('#pkQ').value?'Nenhum produto com esse nome.':S.pkSet==='top'?'Os produtos mais etiquetados nos últimos 30 dias aparecem aqui. Escolha um setor acima.':'Nada neste setor.'}</p>`}
 function escolheProd(id){const sel=$('#eProd');sel.value=id;S.pkAberto=false;$('#pkQ').value='';sel.dispatchEvent(new Event('change'));renderPk()}
 $('#pkSet').addEventListener('click',ev=>{const b=ev.target.closest('button[data-s]');if(!b)return;S.pkSet=b.dataset.s;S.pkUser=true;$('#pkQ').value='';renderPk()});
 $('#pkL').addEventListener('click',ev=>{const b=ev.target.closest('button[data-id]');if(b)escolheProd(b.dataset.id)});
