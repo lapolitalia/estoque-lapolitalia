@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cotação · Lapolitália</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Página que o fornecedor abre pelo link da cotação. Não precisa de login: o link já identifica a cotação e o fornecedor. */
+:root{--bg:#f4f2ee;--card:#fff;--ink:#1b1916;--mut:#6b645a;--line:#e2ddd4;--red:#c4161c;--ok:#2f6a3a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,Arial,sans-serif}
+header{background:var(--red);color:#fff;padding:18px 18px 14px}
+header h1{font:700 27px "Barlow Condensed",Arial Narrow,sans-serif;margin:0}
+header div{opacity:.92;font-size:15px}
+main{padding:14px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:15px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.it:last-child{border:0}
+.it b{display:block;line-height:1.25}
+.pr{flex:none;width:132px;text-align:right}
+.pr label{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+input,textarea{font:inherit;color:inherit;border:2px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;background:#fff}
+input:focus,textarea:focus{outline:none;border-color:var(--ink)}
+.pr input{text-align:right;font-size:18px}
+.lbl{font-weight:600;font-size:15px;margin:4px 0 4px;display:block}
+button{font:700 19px Barlow,Arial,sans-serif;border:0;border-radius:12px;padding:15px;width:100%;background:var(--red);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+.ok{background:#e3f1e5;color:var(--ok);border-radius:12px;padding:18px;text-align:center;margin-bottom:12px}
+.ok b{font-size:20px;display:block}
+.err{background:#fde8e8;color:var(--red);border-radius:12px;padding:16px;text-align:center}
+.tot{font-weight:600;text-align:right;margin:6px 2px 12px}
+</style>
+</head>
+<body>
+<header><h1 id="tit">Cotação</h1><div id="sub">Carregando…</div></header>
+<main id="m"><div class="card mut">Carregando a lista de itens…</div></main>
+<script>
+'use strict';
+(()=>{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return atob(s)};
+const fnum=n=>n==null?'':Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3});
+const fd=t=>t?new Date(Number(t)).toLocaleDateString('pt-BR'):'';
+const reais=n=>'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const preco=v=>{let s=String(v??'').replace(/[R$\s]/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)&&n>0?n:null};
+const h=new URLSearchParams(location.hash.slice(1));
+let U='';try{U=b64d(h.get('s')||'')}catch{}
+const R=h.get('r')||'',T=h.get('t')||'';
+let D=null;
+function erro(msg){$('#sub').textContent='';$('#m').innerHTML=`<div class="err">${esc(msg)}</div>`}
+async function carrega(){
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(U)||!R||!T){erro('Este link de cotação está incompleto. Peça um novo link para quem enviou.');return}
+  try{const u=new URL(U);u.searchParams.set('acao','cot');u.searchParams.set('r',R);u.searchParams.set('t',T);const r=await fetch(u,{cache:'no-store'});D=await r.json()}
+  catch{erro('Sem internet no momento. Tente abrir o link de novo daqui a pouco.');return}
+  if(!D||!D.ok){erro('Este link de cotação não vale mais. Peça um novo link para quem enviou.');return}
+  mostra()}
+function mostra(msgOk){
+  document.title='Cotação · '+(D.emp||'');
+  $('#tit').textContent=(D.emp||'')+' · Cotação';
+  $('#sub').innerHTML=`Pedido de preço para <b>${esc(D.forn)}</b> · ${fd(D.data)}`;
+  const rp=D.resp||{},pr=rp.precos||{};
+  if(!D.aberta){$('#m').innerHTML=`<div class="err">Esta cotação já foi encerrada${D.prazo?' em '+fd(D.prazo):''}. Obrigado!</div>`+(rp.em?`<div class="card mut" style="margin-top:12px">Seus preços foram recebidos em ${new Date(rp.em).toLocaleString('pt-BR')}.</div>`:'');return}
+  $('#m').innerHTML=(msgOk?`<div class="ok"><div style="font-size:38px">✓</div><b>Preços enviados. Obrigado!</b>A ${esc(D.emp)} já recebeu. Se precisar corrigir, mude abaixo e envie de novo${D.prazo?' até '+fd(D.prazo):''}.</div>`:
+    `<div class="card mut">Olá! Preencha o preço de cada item e toque em <b>Enviar preços</b>. Se não tiver algum, deixe em branco.${D.prazo?` Pode voltar e corrigir até <b>${fd(D.prazo)}</b>.`:''}${D.obs?`<br><br>${esc(D.obs)}`:''}</div>`)+
+    (rp.em&&!msgOk?`<div class="card mut">Você já enviou preços em ${new Date(rp.em).toLocaleString('pt-BR')}. Pode corrigir e enviar de novo.</div>`:'')+
+    `<form id="f"><div class="card">${D.itens.map(it=>`<div class="it"><div><b>${esc(it.nome)}</b><span class="mut">Quantidade: ${esc(fnum(it.q))} ${esc(it.emb)}</span></div>
+      <div class="pr"><input inputmode="decimal" data-pid="${esc(it.pid)}" data-q="${Number(it.q)||0}" value="${pr[it.pid]!=null?esc(String(pr[it.pid]).replace('.',',')):''}" placeholder="R$" aria-label="Preço de ${esc(it.nome)} por ${esc(it.emb)}"><label>por ${esc(it.emb)}</label></div></div>`).join('')}</div>
+    <div class="tot mut" id="tot"></div>
+    <div class="card"><label class="lbl" for="ent">Prazo de entrega</label><input id="ent" maxlength="200" value="${esc(rp.entrega||'')}" placeholder="Ex.: quinta-feira">
+      <label class="lbl" for="obs" style="margin-top:10px">Pagamento / observação</label><textarea id="obs" rows="2" maxlength="300" placeholder="Ex.: boleto 28 dias">${esc(rp.obs||'')}</textarea></div>
+    <button id="env">Enviar preços</button><p class="mut" id="msg" style="text-align:center"></p></form>`;
+  const tot=()=>{let t=0,n=0;for(const i of document.querySelectorAll('[data-pid]')){const v=preco(i.value);if(v!=null){t+=v*Number(i.dataset.q||0);n++}}$('#tot').textContent=n?`${n} de ${D.itens.length} itens com preço · total ${reais(t)}`:''};
+  $('#f').addEventListener('input',tot);tot();
+  $('#f').addEventListener('submit',envia);
+  if(msgOk)scrollTo({top:0,behavior:'smooth'})}
+async function envia(ev){ev.preventDefault();
+  const precos={};for(const i of document.querySelectorAll('[data-pid]')){const v=preco(i.value);if(v!=null)precos[i.dataset.pid]=v}
+  if(!Object.keys(precos).length){$('#msg').textContent='Preencha o preço de pelo menos um item.';return}
+  const b=$('#env');b.disabled=true;b.textContent='Enviando…';$('#msg').textContent='';
+  try{const r=await fetch(U,{method:'POST',body:JSON.stringify({cot:{r:R,t:T,precos,entrega:$('#ent').value.trim(),obs:$('#obs').value.trim()}})});const j=await r.json();
+    if(!j.ok){if(j.erro==='fechada'){D.aberta=false;mostra();return}throw new Error(j.erro)}
+    D.resp={precos,entrega:$('#ent').value.trim(),obs:$('#obs').value.trim(),em:j.em};mostra(true)}
+  catch{b.disabled=false;b.textContent='Enviar preços';$('#msg').textContent='Não consegui enviar. Confira a internet e tente de novo.'}}
+carrega();
+})();
+</script>
+</body>
+</html>

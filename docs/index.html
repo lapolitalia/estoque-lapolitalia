@@ -138,7 +138,7 @@
   <section class="view" id="v-cotacoes">
     <h2>Cotações e pedidos</h2>
     <div class="banner" id="cqAviso" hidden>Para guardar as cotações na planilha da empresa, atualize o servidor: cole o <b>Codigo.gs</b> novo no Apps Script e publique uma nova versão. Até lá, os preços ficam só neste aparelho.</div>
-    <div class="seg cqabas" id="cqAbas"><button type="button" data-a="comparar">📊 Comparar preços</button><button type="button" data-a="lancar">✍️ Lançar preços</button><button type="button" data-a="notas">📄 Notas fiscais</button><button type="button" data-a="pedido">🛒 Fazer pedido</button><button type="button" data-a="pedidos">📦 Pedidos feitos</button><button type="button" data-a="fornecedores">🚚 Fornecedores</button></div>
+    <div class="seg cqabas" id="cqAbas"><button type="button" data-a="comparar">📊 Comparar preços</button><button type="button" data-a="rodada">🧾 Cotação da semana</button><button type="button" data-a="lancar">✍️ Lançar preços</button><button type="button" data-a="notas">📄 Notas fiscais</button><button type="button" data-a="pedido">🛒 Fazer pedido</button><button type="button" data-a="pedidos">📦 Pedidos feitos</button><button type="button" data-a="fornecedores">🚚 Fornecedores</button></div>
 
     <div id="cq-comparar">
       <div class="tiles" id="cqTiles"></div>
@@ -146,6 +146,8 @@
       <label class="fvok" style="margin:10px 0 14px"><input type="checkbox" id="cqRep"> Mostrar só o que precisa comprar (abaixo do mínimo ou acabando nesta semana)</label>
       <div id="cqTab"></div>
     </div>
+
+    <div id="cq-rodada" hidden><div id="cqRd"></div></div>
 
     <div id="cq-lancar" hidden>
       <div class="card">
