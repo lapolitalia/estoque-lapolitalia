@@ -12,7 +12,7 @@
 
 var APP_URL = 'https://lapolitalia.github.io/estoque-lapolitalia/'; // endereço do app
 var URL_APP_WEB = ''; // URL do App da Web (Implantar > Gerenciar implantações). A da empresa fica só na planilha.
-var COLS = ['produtos', 'etiquetas', 'contagens', 'config', 'notas'];
+var COLS = ['produtos', 'etiquetas', 'contagens', 'config', 'notas', 'fornecedores', 'cotacoes', 'pedidos'];
 var BASE = ['id', 'atualizado', 'excluido', 'dados'];
 var LEGIVEL = {
   produtos: [['Nome', 'nome'], ['Grupo', 'grupo'], ['Tipo', 'tipo'], ['Unidade', 'un'], ['Mínimo', 'min']],
@@ -20,6 +20,9 @@ var LEGIVEL = {
     ['Qtd', 'qtd'], ['Un', 'un'], ['Manipulação', 'man', 'd'], ['Validade', 'val', 'd'],
     ['Lote', 'lote'], ['Responsável', 'resp'], ['Entrada', 'origem'], ['Baixa por', 'baixaPor'], ['Movimento', 'mov', 'd']],
   notas: [['Número', 'num'], ['Fornecedor', 'fornNome'], ['CNPJ', 'cnpj'], ['Emissão', 'emi', 'd'], ['Valor', 'vNF'], ['Itens', 'nItens'], ['Recebida', 'recebida'], ['Recebida por', 'por']],
+  fornecedores: [['Nome', 'nome'], ['CNPJ', 'cnpj'], ['Contato', 'contato'], ['WhatsApp', 'fone'], ['E-mail', 'email'], ['Obs.', 'obs']],
+  cotacoes: [['Data', 'data', 'd'], ['Produto', 'nome'], ['Fornecedor', 'fnome'], ['Preço', 'preco'], ['Unidade', 'un'], ['Origem', 'obs'], ['Lançado por', 'por']],
+  pedidos: [['Data', 'data', 'd'], ['Fornecedor', 'fnome'], ['Itens', 'nItens'], ['Total', 'total'], ['Situação', 'status'], ['Enviado por', 'por'], ['Via', 'via']],
   contagens: [['Fim', 'fim', 'd'], ['Escopo', 'escopo'], ['Esperadas', 'esperadas'], ['Achadas', 'achadas'], ['Quem', 'resp']],
   config: []
 };
@@ -53,6 +56,7 @@ function doGet(e) {
   if (!chaveOk_(p.k)) return resposta_({ ok: false, erro: 'chave' });
   if (p.acao === 'ping') return resposta_({ ok: true, t: Date.now() });
   if (p.acao === 'foto') return resposta_(lerFoto_(p.id));
+  if (p.acao === 'nfprecos') return resposta_({ ok: true, linhas: precosNF_() });
   var desde = Number(p.desde) || 0, t = Date.now(), lim = t - DIAS_HIST * 864e5, out = {};
   COLS.forEach(function (col) {
     var v = aba_(col).getDataRange().getValues(), r = [];
@@ -277,7 +281,7 @@ function importarNotas() {
   var sh = aba_('notas'), n = sh.getLastRow();
   var tem = {};
   if (n > 1) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { tem[String(r[0])] = 1; });
-  var limite = Date.now() - 45 * 864e5, ops = [];
+  var limite = Date.now() - 45 * 864e5, ops = [], notasPreco = [];
   var threads = lb.getThreads(0, 60);
   threads.forEach(function (th) {
     if (th.getLastMessageDate().getTime() < limite) return;
@@ -288,12 +292,13 @@ function importarNotas() {
         if (!nota || tem[nota.id]) return;
         tem[nota.id] = 1;
         ops.push({ id: nota.id, obj: nota });
+        notasPreco.push(nota);
       });
     });
   });
   if (ops.length) {
     var lock = LockService.getScriptLock(); lock.waitLock(25000);
-    try { grava_('notas', ops, Date.now()); } finally { lock.releaseLock(); }
+    try { grava_('notas', ops, Date.now()); registraPrecos_(notasPreco); } finally { lock.releaseLock(); }
   }
   return ops.length;
 }
@@ -326,4 +331,101 @@ function lerXmlNFe_(txt) {
     cnpj: tx(emit, 'CNPJ') || tx(emit, 'CPF'), fornNome: tx(emit, 'xFant') || tx(emit, 'xNome'),
     vNF: Number(tx(tot, 'vNF')) || 0, nItens: itens.length, itens: itens, recebida: false, mov: Date.now()
   };
+}
+
+/* ---------- preços das notas (cotações) ---------- */
+// Cada item de cada NF de compra vira uma linha na aba "precos_nf". O app usa essas linhas para montar o histórico de preços.
+var CAB_PRECOS = ['Chave', 'Item', 'Emissão', 'CNPJ', 'Fornecedor', 'NF', 'Código', 'Produto na nota', 'Unidade', 'Quantidade', 'Valor unitário', 'Valor total'];
+var INICIO_HISTORICO = '2026-01-01';
+function abaPrecos_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('precos_nf');
+  if (!sh) {
+    sh = ss.insertSheet('precos_nf');
+    sh.getRange(1, 1, 1, CAB_PRECOS.length).setValues([CAB_PRECOS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function chavesPrecos_(sh) {
+  var n = sh.getLastRow(), tem = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { tem[String(r[0])] = 1; });
+  return tem;
+}
+/** Grava os itens das notas (se ainda não estão) e cadastra o fornecedor pelo CNPJ. */
+function registraPrecos_(notas) {
+  if (!notas || !notas.length) return 0;
+  var sh = abaPrecos_(), tem = chavesPrecos_(sh), linhas = [], forn = {};
+  notas.forEach(function (n) {
+    if (!n || tem[n.chave]) return;
+    tem[n.chave] = 1;
+    (n.itens || []).forEach(function (it) {
+      linhas.push(["'" + n.chave, it.n, new Date(n.emi), "'" + n.cnpj, n.fornNome, "'" + n.num, "'" + it.cod, it.nome, it.un, it.q, it.vUn, it.v]);
+    });
+    if (n.cnpj) forn[n.cnpj] = n.fornNome;
+  });
+  if (linhas.length) sh.getRange(sh.getLastRow() + 1, 1, linhas.length, CAB_PRECOS.length).setValues(linhas);
+  // fornecedores novos
+  var fs = aba_('fornecedores').getDataRange().getValues(), cnpjs = {}, nomes = {};
+  for (var i = 1; i < fs.length; i++) {
+    if (fs[i][2] === true || fs[i][2] === 'TRUE') continue;
+    try { var d = JSON.parse(fs[i][3]); if (d.cnpj) cnpjs[String(d.cnpj).replace(/\D/g, '')] = 1; if (d.nome) nomes[normaliza_(d.nome)] = 1; } catch (e) {}
+  }
+  var ops = [];
+  Object.keys(forn).forEach(function (c) {
+    if (cnpjs[c] || nomes[normaliza_(forn[c])]) return;
+    ops.push({ id: 'F' + c, obj: { nome: forn[c], cnpj: c, contato: '', fone: '', email: '', obs: 'Cadastrado pelas notas fiscais', criado: Date.now(), mov: Date.now() } });
+  });
+  if (ops.length) grava_('fornecedores', ops, Date.now());
+  return linhas.length;
+}
+function normaliza_(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function precosNF_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('precos_nf');
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, CAB_PRECOS.length).getValues().map(function (r) {
+    return [String(r[0]).replace(/\D/g, ''), Number(r[1]), r[2] instanceof Date ? r[2].getTime() : Number(r[2]) || 0, String(r[3]).replace(/\D/g, ''), String(r[4]), String(r[5]).replace(/^'/, ''), String(r[6]).replace(/^'/, ''), String(r[7]), String(r[8]), Number(r[9]) || 0, Number(r[10]) || 0];
+  });
+}
+
+/**
+ * Execute uma vez: lê todos os XMLs de NF-e do marcador COMPRAS/NFE desde 01/01/2026,
+ * cadastra os fornecedores e grava os preços na aba "precos_nf".
+ * Se demorar muito, ele para sozinho e avisa: é só executar de novo que continua de onde parou.
+ */
+function importarHistoricoNotas() {
+  var lb = GmailApp.getUserLabelByName(ETIQUETA_GMAIL);
+  if (!lb) { Logger.log('Etiqueta do Gmail não encontrada: ' + ETIQUETA_GMAIL); return; }
+  var pr = PropertiesService.getScriptProperties();
+  var ini = Number(pr.getProperty('HIST_POS')) || 0, t0 = Date.now();
+  var desde = new Date(INICIO_HISTORICO + 'T00:00:00-03:00').getTime();
+  var tem = chavesPrecos_(abaPrecos_()), total = 0, fim = false;
+  while (!fim) {
+    if (Date.now() - t0 > 4.5 * 60000) {
+      pr.setProperty('HIST_POS', String(ini));
+      Logger.log('Pausado para não passar do tempo do Google. Notas novas até agora: ' + total + '. Execute "importarHistoricoNotas" de novo para continuar.');
+      return;
+    }
+    var ths = lb.getThreads(ini, 50);
+    if (!ths.length) break;
+    var notas = [];
+    ths.forEach(function (th) {
+      if (th.getLastMessageDate().getTime() < desde) { fim = true; return; }
+      th.getMessages().forEach(function (m) {
+        m.getAttachments().forEach(function (a) {
+          if (!/\.xml$/i.test(a.getName()) && !/xml/i.test(a.getContentType())) return;
+          var nota; try { nota = lerXmlNFe_(a.getDataAsString('UTF-8')); } catch (e) { return; }
+          if (!nota || tem[nota.chave] || nota.emi < desde) return;
+          tem[nota.chave] = 1; notas.push(nota);
+        });
+      });
+    });
+    if (notas.length) {
+      var lock = LockService.getScriptLock(); lock.waitLock(25000);
+      try { registraPrecos_(notas); } finally { lock.releaseLock(); }
+      total += notas.length;
+    }
+    ini += ths.length;
+  }
+  pr.deleteProperty('HIST_POS');
+  Logger.log('Pronto! Notas lidas desde ' + INICIO_HISTORICO + ': ' + total + '. Abra o app em Cotações > Notas fiscais para ligar os itens aos produtos.');
 }
