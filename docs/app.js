@@ -746,7 +746,7 @@ function cqGrupos(sel){const g=grupos();const el=$(sel);const v=el.value;el.inne
 /* --- comparar --- */
 function renderCqComparar(){
   cqGrupos('#cqGrp');const pa=precosAtuais(),pg=ultPago(),q=semAc($('#cqBusca').value.trim()),g=$('#cqGrp').value,soRep=$('#cqRep').checked;
-  const rep=new Set(saldos().filter(r=>r.st[0]!=='p-ok'||(r.ate&&r.ate<Date.now()+7*864e5)).map(r=>r.p.id));
+  const rep=new Set(saldos().filter(r=>(r.min>0&&r.q<r.min)||(r.ate&&r.ate<Date.now()+7*864e5)).map(r=>r.p.id));
   const ids=Object.keys(pa).filter(pid=>{const p=S.prod[pid];return p&&(!q||semAc(p.nome).includes(q))&&(!g||p.grupo===g)&&(!soRep||rep.has(pid))}).sort((a,b)=>S.prod[a].nome.localeCompare(S.prod[b].nome,'pt'));
   const todos=Object.values(pa);let econ=0;for(const a of todos)if(a.length>1)econ++;
   $('#cqTiles').innerHTML=[['',todos.length,'Produtos com preço'],['',fornList().length,'Fornecedores'],['ok',econ,'Com 2 ou mais preços para comparar'],['today',todos.filter(a=>a.some(x=>x.velha)).length,`Com preço de mais de ${DIAS_VELHA} dias`]].map(([c,n,t])=>`<div class="tile ${c}"><b>${n}</b><span>${t}</span></div>`).join('');
@@ -818,7 +818,7 @@ function waNum(f){let d=soDig(f&&f.fone);if(!d)return'';d=d.replace(/^0+/,'');if
 function sugestao(r){const alvo=(r.min||0)+r.uso*7;const s=alvo-r.q;return s>0?Math.ceil(s*10)/10:0}
 const pedSave=()=>lsSet('lapo-pedido',CQ.ped);
 function renderCqPedido(){const pa=precosAtuais(),sd=saldos(),todos=CQ.pedTodos||$('#cqPTodos').checked;
-  const rows=sd.filter(r=>todos||CQ.ped[r.p.id]||r.st[0]!=='p-ok'||(r.ate&&r.ate<Date.now()+7*864e5)).filter(r=>todos?(pa[r.p.id]||CQ.ped[r.p.id]):true);
+  const rows=sd.filter(r=>todos||CQ.ped[r.p.id]||(r.min>0&&r.q<r.min)||(r.ate&&r.ate<Date.now()+7*864e5)).filter(r=>todos?(pa[r.p.id]||CQ.ped[r.p.id]):true);
   const q=semAc($('#cqPBusca').value.trim());const vis=rows.filter(r=>!q||semAc(r.p.nome).includes(q));
   $('#cqPedL').innerHTML=vis.length?`<table class="stack cqpt"><thead><tr><th>Produto</th><th class="num">Tem / mínimo</th><th>Quantidade</th><th>Fornecedor</th><th class="num">Subtotal</th></tr></thead><tbody>${vis.map(r=>{const p=r.p,it=CQ.ped[p.id]||{},a=pa[p.id]||[];const fid=it.fid&&a.some(x=>x.fid===it.fid)?it.fid:(a[0]?.fid||'');const pr=(a.find(x=>x.fid===fid)||{}).preco;const qv=it.q!=null?it.q:'';const sg=sugestao(r);
     return`<tr data-pp="${esc(p.id)}"><td><b>${esc(p.nome)}</b>${r.st[0]!=='p-ok'?` <span class="pill ${r.st[0]}">${r.st[1]}</span>`:''}</td><td class="num">${esc(fnum(r.q))} / ${r.min!=null?esc(fnum(r.min)):'–'} ${esc(p.un||'')}</td>
@@ -856,6 +856,9 @@ CQ.nf=null;CQ.nfFil='ligar';
 const nfKey=(c,cod)=>c+'|'+cod;
 function cqNGrupos(){const g={};for(const r of CQ.nf||[]){const [chave,item,emi,cnpj,forn,numNF,cod,nome,un,q,vUn]=r;if(!(vUn>0))continue;const k=nfKey(cnpj,cod);const o=g[k]??={k,cnpj,forn,cod,nome,un,occ:[]};o.occ.push({chave,item,emi,num:numNF,q,vUn});if(emi>=(o.ult||0)){o.ult=emi;o.nome=nome;o.un=un;o.forn=forn}}
   for(const o of Object.values(g))o.occ.sort((a,b)=>b.emi-a.emi);return Object.values(g)}
+function fatorNome(nome,un,p){const f=fatorPadrao({un},p);if(f!=null)return f;if(!p)return null;const t=String(nome||'').toUpperCase().replace(/(\d),(\d)/g,'$1.$2');
+  const m=t.match(/(?:(\d+)\s*X\s*)?(\d+(?:\.\d+)?)\s*(KG|G|GR|L|LT|ML)\b/);if(!m)return null;const u=UNF[m[3]];const b=BASEU[p.un];if(!u||!b||u[0]!==b[0])return null;
+  return Math.round((m[1]?+m[1]:1)*+m[2]*u[1]/b[1]*1000)/1000}
 function sugProd(nome){const tk=t=>semAc(t).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=3);const a=new Set(tk(nome));let best=null,bs=0;
   for(const p of prodList()){const b=tk(p.nome);if(!b.length)continue;const h=b.filter(w=>a.has(w)).length;const sc=h/b.length+(h?h*.01:0);if(sc>bs){bs=sc;best=p}}return bs>=.5?best:null}
 function fidDe(cnpj,nome,ops){let f=fornList().find(x=>soDig(x.cnpj)===cnpj)||fornList().find(x=>semAc(x.nome)===semAc(nome));if(f)return f.id;const id='F'+cnpj;
@@ -882,7 +885,7 @@ function renderCqNotas(){if(!CQ.nf){$('#cqNL').innerHTML='<div class="empty">Toq
     const cab=`<div class="h"><span><b>${esc(g.nome)}</b><br><span class="note" style="margin:0">${esc(g.forn)} · cód. ${esc(g.cod)} · ${g.occ.length} compra${g.occ.length>1?'s':''}</span></span><span style="text-align:right">Último: <b>${reais(u.vUn)}</b>/${esc(g.un)}<br><span class="note" style="margin:0">${fd(u.emi)} · NF ${esc(u.num)}</span></span></div>`;
     if(p)return`<div class="cqn2 ok" data-k="${esc(g.k)}">${cab}<div class="acts" style="margin-top:8px;align-items:center">→ <b>${esc(p.nome)}</b> <span class="note" style="margin:0">1 ${esc(g.un)} = ${esc(fnum(m.f))} ${esc(p.un)} · ${reais(u.vUn/m.f)}/${esc(p.un)}</span><button type="button" class="sm" data-nfdes="1">Desligar</button></div></div>`;
     if(ign.has(g.k))return`<div class="cqn2 ig" data-k="${esc(g.k)}">${cab}<div class="acts" style="margin-top:8px"><button type="button" class="sm" data-nfvolta="1">Voltar para a lista</button></div></div>`;
-    const sp=sugProd(g.nome),f=sp?fatorPadrao({un:g.un},sp):null;
+    const sp=sugProd(g.nome),f=sp?fatorNome(g.nome,g.un,sp):null;
     return`<div class="cqn2" data-k="${esc(g.k)}">${cab}<div class="l"><div><label>Produto do app${sp?' (sugestão)':''}</label><input list="insL" class="np" value="${esc(sp?S.insRev.get(sp.id)||sp.nome:'')}" placeholder="Escolha o produto"></div><div><label class="nfl2">1 ${esc(g.un)} = quantos ${esc(sp?sp.un:'')}?</label><input class="nf" inputmode="decimal" value="${f!=null?esc(fnum(f)):''}"></div><button type="button" class="pri sm" data-nflig="1">Ligar</button><button type="button" class="sm" data-nfign="1">Ignorar</button></div></div>`}).join('')+(vis.length>80?`<p class="note">Mostrando 80 de ${vis.length}. Use a busca.</p>`:'')
     :`<div class="empty">${CQ.nfFil==='ligar'?'Tudo ligado! 🎉':'Nada aqui.'}</div>`}
 async function cqNLigar(el){const g=cqNGrupos().find(x=>x.k===el.dataset.k);if(!g)return;const nm=el.querySelector('.np').value.trim(),pid=S.insNome&&S.insNome.get(nm),p=S.prod[pid];
@@ -898,7 +901,7 @@ async function cqNIgnorar(k,sim){const s=new Set(S.cfg.cqIgn||[]);sim?s.add(k):s
 $('#cqNBusca').addEventListener('click',()=>cqNBuscar());
 $('#cqNQ').addEventListener('input',renderCqNotas);
 $('#cqNFil').addEventListener('click',ev=>{const b=ev.target.closest('[data-nf]');if(b){CQ.nfFil=b.dataset.nf;renderCqNotas()}});
-$('#cqNL').addEventListener('input',ev=>{if(!ev.target.classList.contains('np'))return;const el=ev.target.closest('.cqn2'),p=S.prod[S.insNome&&S.insNome.get(ev.target.value.trim())];if(!p)return;const g=cqNGrupos().find(x=>x.k===el.dataset.k);el.querySelector('.nfl2').textContent=`1 ${g.un} = quantos ${p.un}?`;const f=fatorPadrao({un:g.un},p);el.querySelector('.nf').value=f!=null?fnum(f):''});
+$('#cqNL').addEventListener('input',ev=>{if(!ev.target.classList.contains('np'))return;const el=ev.target.closest('.cqn2'),p=S.prod[S.insNome&&S.insNome.get(ev.target.value.trim())];if(!p)return;const g=cqNGrupos().find(x=>x.k===el.dataset.k);el.querySelector('.nfl2').textContent=`1 ${g.un} = quantos ${p.un}?`;const f=fatorNome(g.nome,g.un,p);el.querySelector('.nf').value=f!=null?fnum(f):''});
 $('#cqNL').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const el=b.closest('.cqn2');if(b.dataset.nflig)cqNLigar(el);else if(b.dataset.nfign)cqNIgnorar(el.dataset.k,true);else if(b.dataset.nfvolta)cqNIgnorar(el.dataset.k,false);else if(b.dataset.nfdes)cqNDesligar(el.dataset.k)});
 
 for(const id of['#cqBusca','#cqGrp','#cqRep'])$(id).addEventListener(id==='#cqBusca'?'input':'change',renderCqComparar);
