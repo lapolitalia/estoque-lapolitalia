@@ -65,7 +65,7 @@ async function busca(){
     for(const [col,rows] of Object.entries(j.dados||{}))for(const r of rows){if(pend.has(col+'|'+r.id))continue;aplica(col,r.id,r.x?null:r.d)}
     if(!desde)for(const o of fila)aplica(o.col,o.id,o.del?null:o.obj);
     L.t=j.t;podar();lsSave();S.online=true;
-    if(!S.loaded){S.loaded=true;$('#banner').textContent='';setTimeout(talvezAviso,800)}
+    if(!S.loaded){S.loaded=true;$('#banner').textContent='';setTimeout(talvezAviso,800);setTimeout(()=>{if(CONN&&Date.now()-lsGet('lapo-nf-busca',0)>3*36e5)cqNBuscar(true)},2500)}
     localDerive()}
   catch(e){S.online=false;if(!S.loaded)$('#banner').textContent='Sem conexão com a planilha agora. Confira a internet; o app tenta de novo sozinho.'}
   finally{buscando=false;setSync()}}
@@ -847,8 +847,26 @@ async function pedEnviar(fid,modo){const its=pedPorForn()[fid];if(!its)return;co
   await put('pedidos',id,{fid,fnome:f.nome||'',itens:its.map(x=>({pid:x.pid,nome:x.nome,q:x.q,un:x.un,preco:x.preco})),total:Math.round(tot*100)/100,nItens:its.length,data:now,por:USER,status:'enviado',via:modo==='wa'?'WhatsApp':modo==='mail'?'E-mail':'Copiado'});
   for(const x of its)delete CQ.ped[x.pid];pedSave();renderCqPedido();toast('Pedido de '+(f.nome||'')+' guardado em Pedidos feitos.')}
 /* --- pedidos feitos --- */
-function renderCqPedidos(){const ps=Object.values(L.ped||{}).sort((a,b)=>b.data-a.data).slice(0,100);
-  $('#cqPdTab').innerHTML=ps.length?`<table class="stack"><thead><tr><th>Data</th><th>Fornecedor</th><th>Itens</th><th class="num">Total</th><th>Situação</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${fdt(p.data)}<br><span class="note">${esc([p.por,p.via].filter(Boolean).join(' · '))}</span></td><td><b>${esc(p.fnome)}</b></td><td>${(p.itens||[]).map(i=>esc(`${i.nome} ${fnum(i.q)} ${i.un}`)).join('<br>')}</td><td class="num">${reais(p.total)}</td><td><span class="pill ${p.status==='recebido'?'p-ok':'p-tom'}">${p.status==='recebido'?'Recebido':'Enviado'}</span></td><td><div class="acts" style="margin:0">${p.status!=='recebido'?`<button type="button" class="sm" data-pdr="${esc(p.id)}">Chegou</button>`:''}<button type="button" class="sm" data-pdx="${esc(p.id)}">Repetir</button><button type="button" class="sm" data-pdd="${esc(p.id)}">Excluir</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum pedido enviado ainda.</div>'}
+/* conferência: compara o pedido com a nota fiscal do mesmo fornecedor que chegou depois dele */
+const CONF_TOL=0.005;
+function confPedido(p){if(!p||!p.fid||!(p.itens||[]).length)return null;const pids=new Set(p.itens.map(i=>i.pid));
+  const nfs={};for(const [id,c] of Object.entries(L.cot||{})){if(c.origem!=='nf'||c.fid!==p.fid||!pids.has(c.pid))continue;if(c.data<p.data-2*864e5||c.data>p.data+30*864e5)continue;const ch=id.slice(1).split('_')[0];(nfs[ch]??={ch,num:(c.obs||'').replace(/^NF\s*/,''),data:c.data,its:[]}).its.push(c)}
+  const nf=Object.values(nfs).sort((a,b)=>a.data-b.data)[0];if(!nf)return null;
+  let extra=0,menos=0,prob=0;const itens=p.itens.map(i=>{const cs=nf.its.filter(c=>c.pid===i.pid);if(!cs.length){prob++;return{...i,falta:true}}
+    const qN=cs.reduce((s,c)=>s+(c.q||0),0),vN=cs.reduce((s,c)=>s+(c.q||0)*c.preco,0),prN=qN>0?vN/qN:cs[0].preco;
+    const dPr=prN-i.preco,dif=Math.round(dPr*(qN||i.q)*100)/100,caro=prN>i.preco*(1+CONF_TOL)+0.005,qtd=Math.abs(qN-i.q)>Math.max(0.01,i.q*CONF_TOL);
+    if(caro){extra+=dif;prob++}else if(dif<0)menos+=-dif;if(qtd)prob++;return{...i,qN,prN,dif,caro,qtd}});
+  return{nf:nf.num,ch:nf.ch,data:nf.data,itens,extra:Math.round(extra*100)/100,menos:Math.round(menos*100)/100,prob}}
+function confPend(){return Object.values(L.ped||{}).map(p=>({p,c:confPedido(p)})).filter(x=>x.c&&x.c.prob&&x.p.confVisto!==x.c.ch)}
+function renderConfAlerta(){const el=$('#alertaNF');if(!el)return;const a=confPend();if(!a.length){el.hidden=true;return}
+  const tot=a.reduce((s,x)=>s+x.c.extra,0);el.hidden=false;
+  el.innerHTML=`⚠️ <b>${a.length} nota${a.length>1?'s':''} ${a.length>1?'vieram':'veio'} diferente${a.length>1?'s':''} do pedido</b>${tot>0.005?`: ${reais(tot)} a mais do que o combinado`:''}. <a href="#cotacoes" data-conf="1">Ver conferência</a>`}
+function confHtml(p){const c=confPedido(p);if(!c)return`<span class="pill">Aguardando a nota</span>`;
+  const head=c.prob?`<span class="pill p-late">⚠️ NF ${esc(c.nf)}: ${c.extra>0.005?reais(c.extra)+' a mais':'diferente'}</span>`:`<span class="pill p-ok">✓ Conforme NF ${esc(c.nf)}</span>`;
+  const lin=c.itens.filter(i=>i.falta||i.caro||i.qtd).map(i=>i.falta?`<li><b>${esc(i.nome)}</b>: não veio na nota</li>`:`<li><b>${esc(i.nome)}</b>: ${i.caro?`combinado ${reais(i.preco)}/${esc(i.un)}, veio ${reais(i.prN)}/${esc(i.un)} (<b>${reais(i.dif)} a mais</b>)`:''}${i.caro&&i.qtd?'; ':''}${i.qtd?`pedido ${esc(fnum(i.q))} ${esc(i.un)}, veio ${esc(fnum(i.qN))} ${esc(i.un)}`:''}</li>`).join('');
+  return head+(lin?`<ul class="confl">${lin}</ul>${p.confVisto===c.ch?'<span class="note">Visto</span>':`<button type="button" class="sm" data-pdok="${esc(p.id)}" data-ch="${esc(c.ch)}">Ciente</button>`}`:'')+(c.menos>0.005&&!c.prob?`<br><span class="note">Veio ${reais(c.menos)} mais barato</span>`:'')}
+function renderCqPedidos(){const ps=Object.values(L.ped||{}).sort((a,b)=>b.data-a.data).slice(0,100);renderConfAlerta();
+  $('#cqPdTab').innerHTML=ps.length?`<table class="stack"><thead><tr><th>Data</th><th>Fornecedor</th><th>Itens</th><th class="num">Total</th><th>Situação</th><th>Conferência da nota</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${fdt(p.data)}<br><span class="note">${esc([p.por,p.via].filter(Boolean).join(' · '))}</span></td><td><b>${esc(p.fnome)}</b></td><td>${(p.itens||[]).map(i=>esc(`${i.nome} ${fnum(i.q)} ${i.un}`)+` <span class="note">${reais(i.preco)}/${esc(i.un)}</span>`).join('<br>')}</td><td class="num">${reais(p.total)}</td><td><span class="pill ${p.status==='recebido'?'p-ok':'p-tom'}">${p.status==='recebido'?'Recebido':'Enviado'}</span></td><td class="confc">${confHtml(p)}</td><td><div class="acts" style="margin:0">${p.status!=='recebido'?`<button type="button" class="sm" data-pdr="${esc(p.id)}">Chegou</button>`:''}<button type="button" class="sm" data-pdx="${esc(p.id)}">Repetir</button><button type="button" class="sm" data-pdd="${esc(p.id)}">Excluir</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum pedido enviado ainda.</div>'}
 /* --- cotação da semana: a mesma lista vai para vários fornecedores, cada um responde pelo seu link --- */
 // rodada = {id,data,prazo,status:'aberta'|'fechada',por,itens:[{pid,nome,emb,f,q}],forns:[{fid,nome,tok,env}],esc:{pid:fid},man:{fid:{pid:preço por emb}},obsForn}
 // resposta (aba respostas, gravada pelo servidor quando o fornecedor envia) = {rid,fid,fnome,precos:{pid:preço por emb},entrega,obs,em}
@@ -1034,10 +1052,12 @@ $('#cqPedL').addEventListener('click',ev=>{const b=ev.target.closest('[data-sug]
 $('#cqRes').addEventListener('click',async ev=>{if(ev.target.id==='cqLimpa'){const i=await ask('Limpar o pedido?','As quantidades digitadas serão apagadas.',['Limpar','Cancelar']);if(i===0){CQ.ped={};pedSave();renderCqPedido()}return}
   const b=ev.target.closest('[data-env]');if(b)pedEnviar(b.dataset.f,b.dataset.env)});
 $('#cqPdTab').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.pdok){const p=L.ped[b.dataset.pdok];if(p)await put('pedidos',p.id,{...p,confVisto:b.dataset.ch,confPor:USER});return}
   if(b.dataset.pdr){const p=L.ped[b.dataset.pdr];if(p)await put('pedidos',p.id,{...p,status:'recebido',recebido:Date.now(),recebidoPor:USER});return}
   if(b.dataset.pdd){const p=L.ped[b.dataset.pdd];if(!p)return;const i=await ask('Excluir este pedido?',`${p.fnome} · ${fd(p.data)} · ${reais(p.total)}`,['Excluir','Cancelar']);if(i===0)await del('pedidos',p.id);return}
   if(b.dataset.pdx){const p=L.ped[b.dataset.pdx];if(!p)return;for(const i of p.itens||[])if(S.prod[i.pid])CQ.ped[i.pid]={q:i.q,fid:L.forn?.[p.fid]?p.fid:undefined};pedSave();CQ.aba='pedido';lsSet('lapo-cq-aba',CQ.aba);$('#cqPTodos').checked=true;renderCot();toast('Itens copiados para um novo pedido, com os preços de hoje.')}});
 
+$('#alertaNF').addEventListener('click',ev=>{if(!ev.target.closest('[data-conf]'))return;CQ.aba='pedidos';lsSet('lapo-cq-aba',CQ.aba)});
 /* ---------- navegação ---------- */
 const VIEWS=['etiquetar','validades','contagem','estoque','cotacoes','produtos','ajustes'];
 function route(){
@@ -1046,7 +1066,7 @@ function route(){
   if(hm){S.pend=hm[0];v=S.cont?'contagem':'validades';try{history.replaceState(null,'','#'+v)}catch{}setTimeout(checaPend,0)}
   for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+v);if(v!=='ajustes'&&S.aSujo){S.aSujo=false;$('#fA').requestSubmit()}if(v==='ajustes'&&!S.aSujo)fillA();if(v==='cotacoes'){renderCot();if(CQ.aba==='lancar')renderCqLancarTopo();if(CQ.aba==='notas')renderCqNotas();if(CONN&&Date.now()-lsGet('lapo-nf-busca',0)>6*36e5)cqNBuscar(true)}}
 addEventListener('hashchange',route);
-function render(){setTimeout(checaPend,0);if(USER)$('#quem').innerHTML=avatar(pessoa(USER),'mini')+' '+esc(nomeCurto(USER));$('#emp').textContent=S.cfg.nome||'';renderEtq();renderVal();renderEst();renderCot();renderProd();if(!document.activeElement||!document.activeElement.closest('#cBox'))renderCont();setSync();if(location.hash==='#ajustes'&&!S.aSujo&&!document.activeElement?.closest('#fA'))fillA()}
+function render(){setTimeout(checaPend,0);if(USER)$('#quem').innerHTML=avatar(pessoa(USER),'mini')+' '+esc(nomeCurto(USER));$('#emp').textContent=S.cfg.nome||'';renderEtq();renderVal();renderEst();renderCot();renderConfAlerta();renderProd();if(!document.activeElement||!document.activeElement.closest('#cBox'))renderCont();setSync();if(location.hash==='#ajustes'&&!S.aSujo&&!document.activeElement?.closest('#fA'))fillA()}
 
 let iniciado=false;
 function iniciar(){
