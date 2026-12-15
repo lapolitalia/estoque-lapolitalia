@@ -185,3 +185,7 @@ dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);
 .rdc.best input.rm{background:light-dark(#e3f1e5,#1f3a24);color:var(--ok);border-color:var(--ok)}
 .rdobs{margin:10px 0 0;padding-left:18px;font-size:15px}
 .btnlink{display:inline-flex;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px}
+
+/* conferência pedido x nota */
+.banner.alerta{background:light-dark(#fde8e8,#3a1517);color:var(--late);border:1px solid var(--late);font-weight:500}.banner.alerta a{color:inherit;font-weight:700}
+.confc{min-width:220px}.confl{margin:6px 0;padding-left:18px;font-size:14px}.confl li{margin:2px 0}
