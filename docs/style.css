@@ -139,7 +139,7 @@ dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);
 .pkl .th{width:36px;height:36px;font-size:20px}
 
 /* cotações */
-.cqabas{margin-bottom:16px}.cqabas button{flex:1 1 150px}
+.cqabas{margin-bottom:16px}.cqabas button{flex:1 1 128px}
 #v-cotacoes [hidden]{display:none}
 .cql{display:grid;gap:8px}
 .cqi{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -171,3 +171,17 @@ dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);
 .cqn2.ok{border-left:6px solid var(--ok)}.cqn2.ig{opacity:.6}
 .cqpg{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 .cqpt select{min-width:0;width:100%;max-width:230px}.cqpt td,.cqpt th{padding:8px}.cqq input{width:80px}
+
+/* cotação da semana */
+.rdtop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}.rdtop h3{margin:0}
+.rdk{margin-bottom:14px;padding:14px}.rdk h3{margin:0 0 4px}
+.rdt input.re{min-width:110px}.rdt .cqq input{width:76px}
+.rdadd{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rdadd>div:first-child{flex:1 1 260px}.rdadd>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+.rdchips{display:flex;flex-wrap:wrap;gap:6px}.rdch.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rdgw{overflow-x:auto}.rdg{width:100%;border-collapse:collapse}.rdg th,.rdg td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rdg th{font-size:14px;color:var(--mut);text-align:left}.rdg th.num,.rdg td.num{text-align:right}
+.rdl{display:inline-flex;gap:6px;align-items:center;margin:0}.rdl input.rm{width:112px;text-align:right;font-weight:600}.rdl input[type=radio]{width:22px;height:22px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--ok)}
+.rdc .note{display:block;margin:2px 0 0;font-size:12px}
+.rdc.best input.rm{background:light-dark(#e3f1e5,#1f3a24);color:var(--ok);border-color:var(--ok)}
+.rdobs{margin:10px 0 0;padding-left:18px;font-size:15px}
+.btnlink{display:inline-flex;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px}

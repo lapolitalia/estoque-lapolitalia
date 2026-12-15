@@ -15,3 +15,14 @@ Para ligar no servidor (uma vez):
 2. Implantar > Gerenciar implantações > editar (lápis) > Versão: **Nova versão** > Implantar. (A URL continua a mesma.)
 3. Execute `importarHistoricoNotas`: lê os XMLs do marcador COMPRAS/NFE desde 01/01/2026, cadastra os fornecedores e grava os preços na aba `precos_nf`. Se ele pausar por tempo, execute de novo que continua de onde parou.
 4. No app: Cotações > Notas fiscais > ligue cada item da nota ao produto do app (uma vez só). As notas novas entram sozinhas pela leitura automática de 15 em 15 minutos.
+
+### Cotação da semana (link para o fornecedor)
+
+Em **Cotações > Cotação da semana** você monta a lista do que quer comprar (o app sugere o que está abaixo do mínimo),
+escolhe os fornecedores e manda pelo WhatsApp um link só de cada um. O fornecedor abre `cotacao.html` no celular,
+sem senha, preenche os preços e envia. As respostas ficam na aba `respostas` da planilha e aparecem sozinhas no app,
+lado a lado, com o mais barato em verde. Em **Fechar pedido**, os itens vão para **Fazer pedido** já separados por fornecedor
+e os preços entram no histórico.
+
+O link só dá acesso àquela cotação e àquele fornecedor (código aleatório por fornecedor). Depois do prazo, ou quando o
+pedido é fechado, o link deixa de aceitar preços. Para funcionar, o servidor precisa do `Codigo.gs` desta versão.

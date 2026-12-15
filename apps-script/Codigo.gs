@@ -12,7 +12,7 @@
 
 var APP_URL = 'https://lapolitalia.github.io/estoque-lapolitalia/'; // endereço do app
 var URL_APP_WEB = ''; // URL do App da Web (Implantar > Gerenciar implantações). A da empresa fica só na planilha.
-var COLS = ['produtos', 'etiquetas', 'contagens', 'config', 'notas', 'fornecedores', 'cotacoes', 'pedidos'];
+var COLS = ['produtos', 'etiquetas', 'contagens', 'config', 'notas', 'fornecedores', 'cotacoes', 'pedidos', 'rodadas', 'respostas'];
 var BASE = ['id', 'atualizado', 'excluido', 'dados'];
 var LEGIVEL = {
   produtos: [['Nome', 'nome'], ['Grupo', 'grupo'], ['Tipo', 'tipo'], ['Unidade', 'un'], ['Mínimo', 'min']],
@@ -23,6 +23,8 @@ var LEGIVEL = {
   fornecedores: [['Nome', 'nome'], ['CNPJ', 'cnpj'], ['Contato', 'contato'], ['WhatsApp', 'fone'], ['E-mail', 'email'], ['Obs.', 'obs']],
   cotacoes: [['Data', 'data', 'd'], ['Produto', 'nome'], ['Fornecedor', 'fnome'], ['Preço', 'preco'], ['Unidade', 'un'], ['Origem', 'obs'], ['Lançado por', 'por']],
   pedidos: [['Data', 'data', 'd'], ['Fornecedor', 'fnome'], ['Itens', 'nItens'], ['Total', 'total'], ['Situação', 'status'], ['Enviado por', 'por'], ['Via', 'via']],
+  rodadas: [['Data', 'data', 'd'], ['Situação', 'status'], ['Itens', 'nItens'], ['Fornecedores', 'nForn'], ['Prazo', 'prazo', 'd'], ['Criada por', 'por']],
+  respostas: [['Cotação', 'rid'], ['Fornecedor', 'fnome'], ['Respondida em', 'em', 'd'], ['Preços', 'nPrecos'], ['Entrega', 'entrega'], ['Obs.', 'obs']],
   contagens: [['Fim', 'fim', 'd'], ['Escopo', 'escopo'], ['Esperadas', 'esperadas'], ['Achadas', 'achadas'], ['Quem', 'resp']],
   config: []
 };
@@ -53,6 +55,7 @@ function aba_(col) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (p.acao === 'cot') return resposta_(cotPublica_(p.r, p.t)); // página do fornecedor (sem chave, só com o link dele)
   if (!chaveOk_(p.k)) return resposta_({ ok: false, erro: 'chave' });
   if (p.acao === 'ping') return resposta_({ ok: true, t: Date.now() });
   if (p.acao === 'foto') return resposta_(lerFoto_(p.id));
@@ -77,6 +80,7 @@ function doGet(e) {
 function doPost(e) {
   var b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return resposta_({ ok: false, erro: 'json' }); }
+  if (b.cot) return resposta_(cotResponder_(b.cot)); // fornecedor enviando os preços pelo link dele
   if (!chaveOk_(b.k)) return resposta_({ ok: false, erro: 'chave' });
   if (b.foto) return resposta_(salvarFoto_(b.foto));
   var lock = LockService.getScriptLock();
@@ -429,4 +433,64 @@ function importarHistoricoNotas() {
   }
   pr.deleteProperty('HIST_POS');
   Logger.log('Pronto! Notas lidas desde ' + INICIO_HISTORICO + ': ' + total + '. Abra o app em Cotações > Notas fiscais para ligar os itens aos produtos.');
+}
+
+
+/* ---------- cotação da semana: link para o fornecedor ----------
+ * O app cria uma "rodada" com os itens e um código secreto (tok) para cada fornecedor.
+ * O fornecedor abre cotacao.html com esse código, vê só a lista dele e envia os preços.
+ * As respostas ficam na aba "respostas" e chegam sozinhas no app. */
+function lerRegistro_(col, id) {
+  var sh = aba_(col), n = sh.getLastRow();
+  if (n < 2 || !id) return null;
+  var v = sh.getRange(2, 1, n - 1, 4).getValues();
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][0]) !== String(id)) continue;
+    if (v[i][2] === true || v[i][2] === 'TRUE') return null;
+    try { return JSON.parse(v[i][3]); } catch (err) { return null; }
+  }
+  return null;
+}
+function cotAcha_(rid, tok) {
+  if (!rid || !tok || String(tok).length < 12) return null;
+  var r = lerRegistro_('rodadas', rid);
+  if (!r) return null;
+  var f = (r.forns || []).filter(function (x) { return x.tok && x.tok === String(tok); })[0];
+  return f ? { r: r, f: f } : null;
+}
+function cotAberta_(r) { return r.status === 'aberta' && (!r.prazo || Date.now() <= Number(r.prazo)); }
+function cotPublica_(rid, tok) {
+  var a = cotAcha_(rid, tok);
+  if (!a) return { ok: false, erro: 'link' };
+  var cfg = lerRegistro_('config', 'geral') || {};
+  var resp = lerRegistro_('respostas', rid + '_' + a.f.fid) || {};
+  return {
+    ok: true, emp: cfg.nome || 'Lapolitália', forn: a.f.nome || '', data: a.r.data || 0, prazo: a.r.prazo || 0,
+    aberta: cotAberta_(a.r), obs: a.r.obsForn || '',
+    itens: (a.r.itens || []).map(function (it) { return { pid: it.pid, nome: it.nomeForn || it.nome, emb: it.emb || it.un || '', q: it.q }; }),
+    resp: { precos: resp.precos || {}, entrega: resp.entrega || '', obs: resp.obs || '', em: resp.em || 0 }
+  };
+}
+function cotResponder_(c) {
+  c = c || {};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    var a = cotAcha_(c.r, c.t);
+    if (!a) return { ok: false, erro: 'link' };
+    if (!cotAberta_(a.r)) return { ok: false, erro: 'fechada' };
+    var validos = {}, precos = {}, n = 0;
+    (a.r.itens || []).forEach(function (it) { validos[it.pid] = 1; });
+    Object.keys(c.precos || {}).forEach(function (pid) {
+      var v = Number(c.precos[pid]);
+      if (validos[pid] && isFinite(v) && v > 0 && v < 1e6) { precos[pid] = Math.round(v * 100) / 100; n++; }
+    });
+    var txt = function (s) { return String(s == null ? '' : s).slice(0, 300); };
+    var t = Date.now();
+    var obj = { rid: a.r.id, fid: a.f.fid, fnome: a.f.nome || '', precos: precos, nPrecos: n, entrega: txt(c.entrega), obs: txt(c.obs), em: t };
+    grava_('respostas', [{ id: a.r.id + '_' + a.f.fid, obj: obj }], t);
+    return { ok: true, em: t, n: n };
+  } finally {
+    lock.releaseLock();
+  }
 }

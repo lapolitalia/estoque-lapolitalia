@@ -31,10 +31,10 @@ const APPURL=new URL('./',location.href).href;
 const LS='lapo-cache-v2',FILA='lapo-fila',CON='lapo-conexao',DIAS_HIST=120;
 const codeOf=t=>{const m=String(t||'').toUpperCase().match(/LP[A-Z0-9]{6}/g);return m?m[m.length-1]:String(t||'').trim().toUpperCase().replace(/^#/,'')};
 let CONN=lsGet(CON,null);
-let L={prod:{},etq:{},cont:{},nf:{},forn:{},cot:{},ped:{},cfg:null,t:0};
+let L={prod:{},etq:{},cont:{},nf:{},forn:{},cot:{},ped:{},rod:{},resp:{},cfg:null,t:0};
 let fila=[];
-const KM={produtos:'prod',etiquetas:'etq',contagens:'cont',notas:'nf',fornecedores:'forn',cotacoes:'cot',pedidos:'ped'};
-function lsLoad(){const o=lsGet(LS,null);if(o)L={prod:o.prod||{},etq:o.etq||{},cont:o.cont||{},nf:o.nf||{},forn:o.forn||{},cot:o.cot||{},ped:o.ped||{},srv:o.srv,cfg:o.cfg||null,t:o.t||0};fila=lsGet(FILA,[])}
+const KM={produtos:'prod',etiquetas:'etq',contagens:'cont',notas:'nf',fornecedores:'forn',cotacoes:'cot',pedidos:'ped',rodadas:'rod',respostas:'resp'};
+function lsLoad(){const o=lsGet(LS,null);if(o)L={prod:o.prod||{},etq:o.etq||{},cont:o.cont||{},nf:o.nf||{},forn:o.forn||{},cot:o.cot||{},ped:o.ped||{},rod:o.rod||{},resp:o.resp||{},srv:o.srv,cfg:o.cfg||null,t:o.t||0};fila=lsGet(FILA,[])}
 function podar(){const lim=Date.now()-DIAS_HIST*864e5;for(const [id,n] of Object.entries(L.nf||{}))if((n.recebida&&(n.mov||0)<Date.now()-10*864e5)||(n.emi||0)<Date.now()-45*864e5)delete L.nf[id];for(const [id,e] of Object.entries(L.etq))if(e.status!=='ativo'&&(e.mov||0)<lim)delete L.etq[id]}
 function lsSave(){if(!lsSet(LS,L)){podar();lsSet(LS,L)}}
 const filaSave=()=>lsSet(FILA,fila);
@@ -61,7 +61,7 @@ async function busca(){
   try{const desde=L.t?L.t-90000:0;const j=await api({acao:'dados',desde});
     if(!j.ok){if(j.erro==='chave')chaveInvalida();throw new Error(j.erro||'erro')}
     const pend=new Set(fila.map(o=>o.col+'|'+o.id));
-    if(!desde){L.prod={};L.etq={};L.cont={};L.nf={};L.srv={cot:!!(j.dados&&j.dados.cotacoes)};if(L.srv.cot){L.forn={};L.cot={};L.ped={}}}
+    if(!desde){L.prod={};L.etq={};L.cont={};L.nf={};L.srv={cot:!!(j.dados&&j.dados.cotacoes),rod:!!(j.dados&&j.dados.rodadas)};if(L.srv.cot){L.forn={};L.cot={};L.ped={}}if(L.srv.rod){L.rod={};L.resp={}}}
     for(const [col,rows] of Object.entries(j.dados||{}))for(const r of rows){if(pend.has(col+'|'+r.id))continue;aplica(col,r.id,r.x?null:r.d)}
     if(!desde)for(const o of fila)aplica(o.col,o.id,o.del?null:o.obj);
     L.t=j.t;podar();lsSave();S.online=true;
@@ -735,10 +735,10 @@ function cqServidorOk(){return !L.srv||L.srv.cot!==false}
 function renderCot(){
   if(!$('#v-cotacoes').classList.contains('on'))return;
   for(const b of document.querySelectorAll('#cqAbas button'))b.classList.toggle('on',b.dataset.a===CQ.aba);
-  for(const x of['comparar','lancar','notas','pedido','fornecedores','pedidos'])$('#cq-'+x).hidden=x!==CQ.aba;
+  for(const x of['comparar','rodada','lancar','notas','pedido','fornecedores','pedidos'])$('#cq-'+x).hidden=x!==CQ.aba;
   $('#cqAviso').hidden=cqServidorOk();
   const foco=document.activeElement&&document.activeElement.closest('#v-cotacoes');
-  renderCqComparar();renderCqForn(foco&&document.activeElement.closest('#cq-fornecedores'));renderCqPedidos();
+  renderCqComparar();if(CQ.aba==='rodada'){nomesIns();if(!$('#insL').options.length)$('#insL').innerHTML=[...S.insNome.keys()].map(n=>`<option value="${esc(n)}">`).join('');renderCqRodada()}renderCqForn(foco&&document.activeElement.closest('#cq-fornecedores'));renderCqPedidos();
   if(!(foco&&document.activeElement.closest('#cqPedL')))renderCqPedido();
   if(!(foco&&document.activeElement.closest('#cq-lancar')))renderCqLancarTopo();
 }
@@ -849,7 +849,111 @@ async function pedEnviar(fid,modo){const its=pedPorForn()[fid];if(!its)return;co
 /* --- pedidos feitos --- */
 function renderCqPedidos(){const ps=Object.values(L.ped||{}).sort((a,b)=>b.data-a.data).slice(0,100);
   $('#cqPdTab').innerHTML=ps.length?`<table class="stack"><thead><tr><th>Data</th><th>Fornecedor</th><th>Itens</th><th class="num">Total</th><th>Situação</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${fdt(p.data)}<br><span class="note">${esc([p.por,p.via].filter(Boolean).join(' · '))}</span></td><td><b>${esc(p.fnome)}</b></td><td>${(p.itens||[]).map(i=>esc(`${i.nome} ${fnum(i.q)} ${i.un}`)).join('<br>')}</td><td class="num">${reais(p.total)}</td><td><span class="pill ${p.status==='recebido'?'p-ok':'p-tom'}">${p.status==='recebido'?'Recebido':'Enviado'}</span></td><td><div class="acts" style="margin:0">${p.status!=='recebido'?`<button type="button" class="sm" data-pdr="${esc(p.id)}">Chegou</button>`:''}<button type="button" class="sm" data-pdx="${esc(p.id)}">Repetir</button><button type="button" class="sm" data-pdd="${esc(p.id)}">Excluir</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum pedido enviado ainda.</div>'}
+/* --- cotação da semana: a mesma lista vai para vários fornecedores, cada um responde pelo seu link --- */
+// rodada = {id,data,prazo,status:'aberta'|'fechada',por,itens:[{pid,nome,emb,f,q}],forns:[{fid,nome,tok,env}],esc:{pid:fid},man:{fid:{pid:preço por emb}},obsForn}
+// resposta (aba respostas, gravada pelo servidor quando o fornecedor envia) = {rid,fid,fnome,precos:{pid:preço por emb},entrega,obs,em}
+CQ.rd=lsGet('lapo-cq-rd','');
+const rdList=()=>Object.values(L.rod||{}).sort((a,b)=>b.data-a.data);
+const rdTok=()=>{const r=crypto.getRandomValues(new Uint8Array(12));return b64e(String.fromCharCode(...r))};
+const rdResp=(r,fid)=>(L.resp||{})[r.id+'_'+fid]||null;
+const rdAberta=r=>r.status==='aberta'&&(!r.prazo||Date.now()<=r.prazo);
+function rdVal(r,fid,pid){const m=r.man?.[fid]?.[pid];if(m!=null)return{v:m,man:true};const x=rdResp(r,fid)?.precos?.[pid];return x!=null?{v:x,man:false}:null}
+function rdLink(r,f){return CONN?APPURL+'cotacao.html#s='+b64e(CONN.u)+'&r='+encodeURIComponent(r.id)+'&t='+encodeURIComponent(f.tok):''}
+function rdFimDia(ms){const d=new Date(ms);d.setHours(23,59,0,0);return d.getTime()}
+function rdItem(p,q){const em=(p.un||'un');return{pid:p.id,nome:p.nome,emb:em,f:1,q:q>0?q:null}}
+function rdSugestoes(){return saldos().filter(r=>r.min>0&&r.q<r.min).map(r=>rdItem(r.p,sugestao(r)))}
+async function rdSalva(r){r.nItens=(r.itens||[]).length;r.nForn=(r.forns||[]).length;r.mov=Date.now();await put('rodadas',r.id,r)}
+const rdCur=()=>CQ.rd&&L.rod?.[CQ.rd]?structuredClone(L.rod[CQ.rd]):null;
+function rdAbre(id){CQ.rd=id||'';lsSet('lapo-cq-rd',CQ.rd);renderCqRodada(true)}
+async function rdNova(){const now=Date.now(),its=rdSugestoes(),pa=precosAtuais();
+  const cont={};for(const it of its)for(const x of pa[it.pid]||[])cont[x.fid]=(cont[x.fid]||0)+1;
+  const fs=Object.keys(cont).filter(f=>L.forn?.[f]).sort((a,b)=>cont[b]-cont[a]).slice(0,3);
+  const r={id:'R'+uid()+uid(),data:now,prazo:rdFimDia(now+2*864e5),status:'aberta',por:USER,itens:its,forns:fs.map(fid=>({fid,nome:fornNome(fid),tok:rdTok()})),esc:{},man:{},obsForn:''};
+  await rdSalva(r);rdAbre(r.id);toast(its.length?`Cotação criada com ${its.length} produto${its.length>1?'s':''} abaixo do mínimo.`:'Cotação criada. Inclua os produtos que quer cotar.')}
+function rdTexto(r,f){const emp=S.cfg.nome||'Lapolitália',fo=L.forn?.[f.fid]||{};
+  return`Olá${fo.contato?', '+fo.contato:''}! Aqui é da ${emp}. Pode me passar o preço destes itens?\n\nÉ só abrir o link e preencher (não precisa de senha):\n${rdLink(r,f)}\n\n${(r.itens||[]).map(i=>`• ${i.nome}: ${fnum(i.q)||'?'} ${i.emb}`).join('\n')}\n\n${r.prazo?'Responder até '+fd(r.prazo)+'. ':''}Obrigado!${USER?'\n'+USER:''}`}
+/* melhor preço de cada item na rodada, por unidade do produto */
+function rdMelhores(r){const out={};for(const it of r.itens||[]){const a=[];for(const f of r.forns||[]){const x=rdVal(r,f.fid,it.pid);if(x&&x.v>0)a.push({fid:f.fid,v:x.v,un:x.v/(it.f||1),man:x.man})}a.sort((x,y)=>x.un-y.un);out[it.pid]=a}return out}
+function rdEscolha(r,it,a){const e=r.esc?.[it.pid];return a.find(x=>x.fid===e)||a[0]||null}
+function renderCqRodada(forca){const box=$('#cqRd');if(!box)return;if(!forca&&((document.activeElement&&document.activeElement.closest('#cqRd'))||Date.now()-(CQ.rdEdit||0)<400))return;
+  const r=rdCur();
+  if(!r){const rs=rdList();
+    box.innerHTML=`<p class="note" style="margin-top:0">Monte a lista do que quer comprar, mande um link para cada fornecedor pelo WhatsApp e os preços chegam sozinhos aqui, lado a lado. Depois é só fechar o pedido com o mais barato.</p>
+      <div class="acts" style="margin:0 0 14px"><button type="button" class="pri" id="rdNova">+ Nova cotação</button></div>
+      ${rs.length?`<table class="stack"><thead><tr><th>Data</th><th>Situação</th><th class="num">Itens</th><th>Respostas</th><th></th></tr></thead><tbody>${rs.slice(0,40).map(x=>{const n=(x.forns||[]).filter(f=>rdResp(x,f.fid)).length;
+        return`<tr><td><b>${fd(x.data)}</b><br><span class="note">${esc(x.por||'')}</span></td><td><span class="pill ${x.status==='fechada'?'p-ok':rdAberta(x)?'p-tom':'p-late'}">${x.status==='fechada'?'Pedido fechado':rdAberta(x)?'Aberta até '+fd(x.prazo):'Prazo encerrado'}</span></td><td class="num">${(x.itens||[]).length}</td><td>${n} de ${(x.forns||[]).length} fornecedores</td><td><button type="button" class="sm" data-rdab="${esc(x.id)}">Abrir</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nenhuma cotação ainda.</div>'}`;
+    return}
+  const pa=precosAtuais(),sd=Object.fromEntries(saldos().map(x=>[x.p.id,x])),fech=r.status==='fechada',mel=rdMelhores(r),fsSel=new Set((r.forns||[]).map(f=>f.fid));
+  const its=(r.itens||[]).filter(i=>S.prod[i.pid]);
+  const lin1=its.map(it=>{const p=S.prod[it.pid],s=sd[it.pid],b=(pa[it.pid]||[])[0];
+    return`<tr data-ri="${esc(it.pid)}"><td><b>${esc(p.nome)}</b>${s&&s.min>0&&s.q<s.min?' <span class="pill p-tom">abaixo do mínimo</span>':''}</td><td class="num">${s?esc(fnum(s.q)):'–'} / ${s&&s.min!=null?esc(fnum(s.min)):'–'} ${esc(p.un||'')}</td>
+      <td><input class="re" value="${esc(it.emb||'')}" placeholder="${esc(p.un||'un')}" aria-label="Embalagem de ${esc(p.nome)}" ${fech?'disabled':''}></td>
+      <td><div class="cqq"><input class="rf" inputmode="decimal" value="${esc(fnum(it.f||1))}" aria-label="Quantos ${esc(p.un)} tem 1 embalagem" ${fech?'disabled':''}><span>${esc(p.un||'')}</span></div></td>
+      <td><div class="cqq"><input class="rq" inputmode="decimal" value="${esc(fnum(it.q))}" aria-label="Quantidade de ${esc(p.nome)}" ${fech?'disabled':''}><span>${esc(it.emb||p.un||'')}</span></div></td>
+      <td class="num">${b?`${reais(b.preco)}/${esc(p.un||'un')}<br><span class="note">${esc(fornNome(b.fid))}</span>`:'<span class="note">sem preço</span>'}</td>
+      <td>${fech?'':`<button type="button" class="sm" data-rdrm="${esc(it.pid)}" title="Tirar da cotação">Tirar</button>`}</td></tr>`}).join('');
+  const fsAll=fornList();
+  const chips=fsAll.map(f=>`<button type="button" class="sm rdch${fsSel.has(f.id)?' on':''}" data-rdf="${esc(f.id)}" ${fech?'disabled':''} aria-pressed="${fsSel.has(f.id)}">${fsSel.has(f.id)?'✓ ':''}${esc(f.nome)}</button>`).join('');
+  const envs=(r.forns||[]).map(f=>{const fo=L.forn?.[f.fid]||{},rp=rdResp(r,f.fid);
+    return`<tr><td><b>${esc(f.nome)}</b><br><span class="note">${esc(fo.fone||fo.email||'sem WhatsApp cadastrado')}</span></td>
+      <td>${rp?`<span class="pill p-ok">Respondeu ${fdt(rp.em)}</span>`:f.env?`<span class="pill p-tom">Enviado ${fdt(f.env)} · aguardando</span>`:'<span class="pill">Ainda não enviado</span>'}</td>
+      <td><div class="acts" style="margin:0">${fech?'':`<button type="button" class="sm pri" data-rdwa="${esc(f.fid)}">WhatsApp</button><button type="button" class="sm" data-rdcp="${esc(f.fid)}">Copiar mensagem</button>`}<a class="sm btnlink" href="${esc(rdLink(r,f))}" target="_blank" rel="noopener">Ver link</a></div></td></tr>`}).join('');
+  let tot=0;
+  const grid=its.map(it=>{const p=S.prod[it.pid],a=mel[it.pid]||[],ch=rdEscolha(r,it,a),best=a[0];
+    if(ch)tot+=ch.v*(it.q||0);
+    return`<tr data-rg="${esc(it.pid)}"><td><b>${esc(p.nome)}</b><br><span class="note">${esc(fnum(it.q))} ${esc(it.emb||p.un)}</span></td>${(r.forns||[]).map(f=>{const x=rdVal(r,f.fid,it.pid),isB=best&&x&&best.fid===f.fid,isC=ch&&ch.fid===f.fid;
+      return`<td class="num rdc${isB?' best':''}"><label class="rdl">${x?`<input type="radio" name="rde_${esc(it.pid)}" value="${esc(f.fid)}" ${isC?'checked':''} ${fech?'disabled':''} aria-label="Comprar de ${esc(f.nome)}">`:''}<input class="rm" data-f="${esc(f.fid)}" inputmode="decimal" value="${x?esc(x.v.toFixed(2).replace('.',',')):''}" placeholder="–" ${fech?'disabled':''} aria-label="Preço de ${esc(f.nome)} para ${esc(p.nome)}"></label>${x&&(it.f||1)!==1?`<span class="note">${reais(x.v/(it.f||1))}/${esc(p.un)}</span>`:''}${x&&x.man?'<span class="note">digitado</span>':''}</td>`}).join('')}</tr>`}).join('');
+  const rsps=(r.forns||[]).map(f=>{const rp=rdResp(r,f.fid);return rp&&(rp.entrega||rp.obs)?`<li><b>${esc(f.nome)}:</b> ${esc([rp.entrega&&'entrega '+rp.entrega,rp.obs].filter(Boolean).join(' · '))}</li>`:''}).join('');
+  const nResp=(r.forns||[]).filter(f=>rdResp(r,f.fid)).length;
+  box.innerHTML=`<div class="rdtop"><button type="button" class="sm" id="rdVolta">← Todas as cotações</button><h3>Cotação de ${fd(r.data)}</h3><span class="pill ${fech?'p-ok':rdAberta(r)?'p-tom':'p-late'}">${fech?'Pedido fechado':rdAberta(r)?'Aberta até '+fd(r.prazo):'Prazo encerrado'}</span><span style="flex:1"></span><button type="button" class="sm" id="rdDel">Excluir</button></div>
+    <div class="card rdk"><h3>1. O que cotar</h3><p class="note">A embalagem é como o fornecedor vende (ex.: balde 3,5 kg). Diga quanto tem em 1 embalagem para o app comparar o preço certo.</p>
+      ${its.length?`<table class="stack rdt"><thead><tr><th>Produto</th><th class="num">Tem / mínimo</th><th>Embalagem</th><th>1 embalagem =</th><th>Quantidade</th><th class="num">Melhor preço hoje</th><th></th></tr></thead><tbody>${lin1}</tbody></table>`:'<div class="empty">Nenhum produto. Inclua abaixo.</div>'}
+      ${fech?'':`<div class="row rdadd"><div><input id="rdAddP" list="insL" placeholder="🔎 Incluir produto"></div><div style="flex:none"><button type="button" id="rdAdd">Incluir</button> <button type="button" id="rdSug">Incluir os abaixo do mínimo</button></div></div>`}</div>
+    <div class="card rdk"><h3>2. Fornecedores e prazo</h3><div class="rdchips">${chips||'<span class="note">Cadastre fornecedores na aba Fornecedores.</span>'}</div>
+      <div class="row" style="margin-top:10px"><div><label for="rdPrazo">Responder até</label><input type="date" id="rdPrazo" value="${r.prazo?new Date(r.prazo).toLocaleDateString('sv-SE'):''}" ${fech?'disabled':''}></div><div><label for="rdObs">Recado para os fornecedores (opcional)</label><input id="rdObs" value="${esc(r.obsForn||'')}" placeholder="Ex.: entrega até quinta" ${fech?'disabled':''}></div></div></div>
+    <div class="card rdk"><h3>3. Pedir preço</h3><p class="note">Cada fornecedor recebe um link só dele. Ele abre no celular, preenche e os preços aparecem abaixo sozinhos.</p>
+      ${envs?`<table class="stack"><tbody>${envs}</tbody></table>`:'<div class="empty">Escolha os fornecedores no passo 2.</div>'}</div>
+    <div class="card rdk"><h3>4. Respostas <span class="note">(${nResp} de ${(r.forns||[]).length})</span></h3><p class="note">Preço por embalagem. <b style="color:var(--ok)">Verde</b> é o mais barato e já vem marcado. Toque na bolinha para escolher outro. Dá para digitar um preço que veio por telefone.</p>
+      ${its.length&&(r.forns||[]).length?`<div class="rdgw"><table class="rdg"><thead><tr><th>Produto</th>${(r.forns||[]).map(f=>`<th class="num">${esc(f.nome)}</th>`).join('')}</tr></thead><tbody>${grid}</tbody></table></div>`:''}
+      ${rsps?`<ul class="rdobs">${rsps}</ul>`:''}
+      <div class="cqtot"><span>Total escolhido: <b>${reais(tot)}</b></span>${fech?'<span class="pill p-ok">Pedido já foi fechado</span>':`<button type="button" class="pri" id="rdFecha">Fechar pedido →</button>`}</div></div>`}
+async function rdMuda(fn){const r=rdCur();if(!r)return;fn(r);await rdSalva(r)}
+async function rdFechar(){const r=rdCur();if(!r)return;const mel=rdMelhores(r),now=Date.now(),ops=[];let n=0;const ped={};
+  for(const it of r.itens||[]){const p=S.prod[it.pid];if(!p)continue;const a=mel[it.pid]||[];
+    for(const x of a){const rp=rdResp(r,x.fid);ops.push({col:'cotacoes',id:'Q'+r.id+'_'+x.fid+'_'+it.pid,obj:{pid:p.id,nome:p.nome,fid:x.fid,fnome:fornNome(x.fid),preco:Math.round(x.un*10000)/10000,un:p.un||'',data:rp&&!x.man?rp.em:now,obs:'Cotação de '+fd(r.data),origem:'cotacao',por:USER,criado:now}})}
+    const ch=rdEscolha(r,it,a);if(ch&&it.q>0){ped[it.pid]={q:Math.round(it.q*(it.f||1)*1000)/1000,fid:ch.fid};n++}}
+  if(!n){toast('Nenhum item com preço e quantidade para pedir.');return}
+  const i=await ask('Fechar o pedido?',`${n} item${n>1?'s':''} vão para "Fazer pedido", já separados por fornecedor com o preço escolhido. Os preços desta cotação entram no histórico.`,['Fechar pedido','Cancelar']);if(i!==0)return;
+  r.status='fechada';r.fechada=now;r.nItens=(r.itens||[]).length;r.nForn=(r.forns||[]).length;r.mov=now;ops.push({col:'rodadas',id:r.id,obj:r});
+  for(const o of ops){aplica(o.col,o.id,o.obj);fila.push(o)}filaSave();lsSave();
+  CQ.ped={...CQ.ped,...ped};pedSave();localDerive();envia();CQ.aba='pedido';lsSet('lapo-cq-aba',CQ.aba);renderCot();toast('Pedido montado. Confira e envie para cada fornecedor.')}
 /* --- eventos --- */
+$('#cqRd').addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#cqRd'))renderCqRodada(true)},450));
+$('#cqRd').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='rdNova')return rdNova();
+  if(b.dataset.rdab)return rdAbre(b.dataset.rdab);
+  if(b.id==='rdVolta')return rdAbre('');
+  if(b.id==='rdDel'){const r=rdCur();if(!r)return;const i=await ask('Excluir esta cotação?','Os links enviados aos fornecedores deixam de funcionar. Os preços que já foram para o histórico continuam lá.',['Excluir','Cancelar']);if(i!==0)return;await del('rodadas',r.id);rdAbre('');return}
+  if(b.id==='rdFecha')return rdFechar();
+  if(b.dataset.rdrm){await rdMuda(r=>{r.itens=(r.itens||[]).filter(i=>i.pid!==b.dataset.rdrm)});return renderCqRodada(true)}
+  if(b.dataset.rdf){const fid=b.dataset.rdf;await rdMuda(r=>{r.forns=r.forns||[];if(r.forns.some(f=>f.fid===fid))r.forns=r.forns.filter(f=>f.fid!==fid);else r.forns.push({fid,nome:fornNome(fid),tok:rdTok()})});return renderCqRodada(true)}
+  if(b.id==='rdAdd'){const pid=S.insNome&&S.insNome.get($('#rdAddP').value.trim());if(!pid){toast('Escolha um produto da lista.');return}const r=rdCur();if((r.itens||[]).some(i=>i.pid===pid)){toast('Esse produto já está na cotação.');return}
+    const s=saldos().find(x=>x.p.id===pid);await rdMuda(r=>{r.itens=[...(r.itens||[]),rdItem(S.prod[pid],s?sugestao(s):0)]});return renderCqRodada(true)}
+  if(b.id==='rdSug'){let n=0;await rdMuda(r=>{const tem=new Set((r.itens||[]).map(i=>i.pid));for(const it of rdSugestoes())if(!tem.has(it.pid)){r.itens.push(it);n++}});toast(n?`${n} produto${n>1?'s':''} incluído${n>1?'s':''}.`:'Nada novo abaixo do mínimo.');return renderCqRodada(true)}
+  if(b.dataset.rdwa||b.dataset.rdcp){const fid=b.dataset.rdwa||b.dataset.rdcp,r=rdCur(),f=(r.forns||[]).find(x=>x.fid===fid);if(!f)return;if(!(r.itens||[]).length){toast('Inclua os produtos antes de enviar.');return}if(!CONN){toast('Aparelho não conectado à planilha.');return}
+    const txt=rdTexto(r,f);if(b.dataset.rdwa){const n=waNum(L.forn?.[fid]);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank')}else{try{await navigator.clipboard.writeText(txt);toast('Mensagem com o link copiada.')}catch{toast('Não consegui copiar neste aparelho.')}}
+    await rdMuda(r=>{const x=r.forns.find(y=>y.fid===fid);if(x)x.env=Date.now()});return renderCqRodada(true)}});
+$('#cqRd').addEventListener('change',async ev=>{const t=ev.target;if(t.type!=='radio')CQ.rdEdit=Date.now();
+  if(t.id==='rdPrazo'){const d=parseLocal(t.value+'T12:00');await rdMuda(r=>{r.prazo=d?rdFimDia(d):null});return}
+  if(t.id==='rdObs'){await rdMuda(r=>{r.obsForn=t.value.trim().slice(0,200)});return}
+  if(t.type==='radio'&&t.name.startsWith('rde_')){const pid=t.closest('[data-rg]').dataset.rg;await rdMuda(r=>{r.esc={...(r.esc||{}),[pid]:t.value}});return renderCqRodada(true)}
+  if(t.classList.contains('rm')){const pid=t.closest('[data-rg]').dataset.rg,fid=t.dataset.f,v=preco(t.value);if(t.value.trim()&&v==null){toast('Preço inválido.');return}
+    await rdMuda(r=>{r.man=r.man||{};const m={...(r.man[fid]||{})};const orig=rdResp(r,fid)?.precos?.[pid];if(v==null||v===orig)delete m[pid];else m[pid]=v;r.man[fid]=m});return}
+  const tr=t.closest('[data-ri]');if(tr){const pid=tr.dataset.ri;await rdMuda(r=>{const it=(r.itens||[]).find(i=>i.pid===pid);if(!it)return;
+    if(t.classList.contains('re'))it.emb=t.value.trim().slice(0,60)||S.prod[pid]?.un||'un';
+    if(t.classList.contains('rf')){const f=num(t.value);it.f=f>0?f:1}
+    if(t.classList.contains('rq')){const q=num(t.value);it.q=q>0?q:null}})}});
+
 $('#cqAbas').addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;CQ.aba=b.dataset.a;lsSet('lapo-cq-aba',CQ.aba);renderCot();if(CQ.aba==='lancar')renderCqLancarTopo();if(CQ.aba==='notas'){renderCqNotas();if(!CQ.nf)cqNBuscar(true)}});
 /* --- preços das notas fiscais --- */
 CQ.nf=null;CQ.nfFil='ligar';
