@@ -19,7 +19,7 @@
 <header>
   <div class="top"><h1>Estoque e etiquetas</h1><span id="emp">Lapolitália</span><span class="sp"></span><span id="sync" class="sync" title="Situação da conexão"></span><button type="button" id="quem" class="quem">Quem está usando?</button></div>
   <nav id="nav">
-    <a href="#etiquetar">Etiquetar</a><a href="#validades">Validades</a><a href="#contagem">Contagem</a><a href="#estoque">Estoque</a><a href="#produtos">Produtos</a><a href="#ajustes">Ajustes</a>
+    <a href="#etiquetar">Etiquetar</a><a href="#validades">Validades</a><a href="#contagem">Contagem</a><a href="#estoque">Estoque</a><a href="#cotacoes">Cotações</a><a href="#produtos">Produtos</a><a href="#ajustes">Ajustes</a>
   </nav>
 </header>
 <main>
@@ -133,6 +133,68 @@
     <div id="enTab"></div>
     <h3>Últimas baixas</h3>
     <div id="hTab"></div>
+  </section>
+
+  <section class="view" id="v-cotacoes">
+    <h2>Cotações e pedidos</h2>
+    <div class="banner" id="cqAviso" hidden>Para guardar as cotações na planilha da empresa, atualize o servidor: cole o <b>Codigo.gs</b> novo no Apps Script e publique uma nova versão. Até lá, os preços ficam só neste aparelho.</div>
+    <div class="seg cqabas" id="cqAbas"><button type="button" data-a="comparar">📊 Comparar preços</button><button type="button" data-a="lancar">✍️ Lançar preços</button><button type="button" data-a="notas">📄 Notas fiscais</button><button type="button" data-a="pedido">🛒 Fazer pedido</button><button type="button" data-a="pedidos">📦 Pedidos feitos</button><button type="button" data-a="fornecedores">🚚 Fornecedores</button></div>
+
+    <div id="cq-comparar">
+      <div class="tiles" id="cqTiles"></div>
+      <div class="row cqfil"><div><label for="cqBusca">Produto</label><input id="cqBusca" type="search" placeholder="🔎 Buscar produto"></div><div><label for="cqGrp">Grupo</label><select id="cqGrp"></select></div></div>
+      <label class="fvok" style="margin:10px 0 14px"><input type="checkbox" id="cqRep"> Mostrar só o que precisa comprar (abaixo do mínimo ou acabando nesta semana)</label>
+      <div id="cqTab"></div>
+    </div>
+
+    <div id="cq-lancar" hidden>
+      <div class="card">
+        <p class="note" style="margin-top:0">Escolha o fornecedor e digite o preço de cada produto que ele passou (por telefone, WhatsApp, tabela). Os preços ficam guardados com a data, formando o histórico.</p>
+        <div class="row"><div><label for="cqLF">Fornecedor</label><div class="cqfl"><select id="cqLF"></select><button type="button" class="sm" id="cqLNovo">+ Novo</button></div></div><div><label for="cqLD">Data da cotação</label><input id="cqLD" type="date"></div></div>
+        <div id="cqLW" hidden>
+          <div class="row"><div><label for="cqLBusca">Produto</label><input id="cqLBusca" type="search" placeholder="🔎 Buscar produto"></div><div><label for="cqLGrp">Grupo</label><select id="cqLGrp"></select></div></div>
+          <label class="fvok" style="margin:10px 0"><input type="checkbox" id="cqLSo"> Só os produtos que este fornecedor já cotou</label>
+          <div id="cqLL" class="cqll"></div>
+          <div class="nfs cqls"><div class="acts" style="margin-top:0"><button type="button" class="pri" id="cqLSalva" disabled>Salvar preços</button><span class="note" id="cqLN" style="margin:0;align-self:center"></span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cq-notas" hidden>
+      <p class="note" style="margin-top:0">Os preços pagos nas notas fiscais de compra (XML do Gmail) entram no histórico. Ligue cada item da nota ao produto do app uma vez; depois o app lembra sozinho.</p>
+      <div class="acts" style="margin:0 0 10px"><button type="button" class="pri" id="cqNBusca">Buscar preços das notas</button><span class="note" id="cqNMsg" style="align-self:center;margin:0"></span></div>
+      <div class="seg" id="cqNFil" style="margin-bottom:10px"></div>
+      <input id="cqNQ" type="search" placeholder="🔎 Buscar item ou fornecedor" style="margin-bottom:10px" aria-label="Buscar item ou fornecedor">
+      <div id="cqNL"></div>
+    </div>
+
+    <div id="cq-pedido" hidden>
+      <div class="grid cqpg">
+        <div>
+          <p class="note" style="margin-top:0">Já aparecem os produtos abaixo do mínimo ou que acabam nesta semana. A sugestão cobre o mínimo mais 7 dias de uso. O fornecedor já vem no mais barato (🏆), mas pode trocar.</p>
+          <div class="row"><div><input id="cqPBusca" type="search" placeholder="🔎 Buscar produto" aria-label="Buscar produto"></div></div>
+          <label class="fvok" style="margin:10px 0"><input type="checkbox" id="cqPTodos"> Mostrar todos os produtos com preço</label>
+          <div id="cqPedL"></div>
+        </div>
+        <div class="pv"><h3 style="margin-top:0">Pedido por fornecedor</h3><div id="cqRes"></div></div>
+      </div>
+    </div>
+
+    <div id="cq-pedidos" hidden><div id="cqPdTab"></div></div>
+
+    <div id="cq-fornecedores" hidden>
+      <div class="grid">
+        <div id="cqFTab"></div>
+        <form class="card" id="cqF" autocomplete="off">
+          <h2 id="cqFTit">Novo fornecedor</h2>
+          <label for="cqFNome">Nome</label><input id="cqFNome" list="cqFSug" required><datalist id="cqFSug"></datalist>
+          <div class="row"><div><label for="cqFCnpj">CNPJ</label><input id="cqFCnpj" inputmode="numeric"></div><div><label for="cqFCont">Contato (vendedor)</label><input id="cqFCont" placeholder="ex.: Carlos"></div></div>
+          <div class="row"><div><label for="cqFFone">WhatsApp</label><input id="cqFFone" inputmode="tel" placeholder="(54) 99999-9999"></div><div><label for="cqFMail">E-mail</label><input id="cqFMail" inputmode="email" placeholder="vendas@fornecedor.com.br"></div></div>
+          <label for="cqFObs">Observações (dia de entrega, pedido mínimo, prazo)</label><input id="cqFObs">
+          <div class="acts"><button class="pri">Salvar fornecedor</button><button type="button" id="cqFLimpa">Limpar</button><button type="button" id="cqFDel" hidden>Excluir</button></div>
+        </form>
+      </div>
+    </div>
   </section>
 
   <section class="view" id="v-produtos">
