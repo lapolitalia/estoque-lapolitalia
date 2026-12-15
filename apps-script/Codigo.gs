@@ -400,12 +400,12 @@ function importarHistoricoNotas() {
   var desde = new Date(INICIO_HISTORICO + 'T00:00:00-03:00').getTime();
   var tem = chavesPrecos_(abaPrecos_()), total = 0, fim = false;
   while (!fim) {
-    if (Date.now() - t0 > 4.5 * 60000) {
+    if (Date.now() - t0 > 3.5 * 60000) {
       pr.setProperty('HIST_POS', String(ini));
       Logger.log('Pausado para não passar do tempo do Google. Notas novas até agora: ' + total + '. Execute "importarHistoricoNotas" de novo para continuar.');
       return;
     }
-    var ths = lb.getThreads(ini, 50);
+    var ths = lb.getThreads(ini, 15);
     if (!ths.length) break;
     var notas = [];
     ths.forEach(function (th) {
@@ -425,6 +425,7 @@ function importarHistoricoNotas() {
       total += notas.length;
     }
     ini += ths.length;
+    pr.setProperty('HIST_POS', String(ini)); // guarda o progresso a cada lote
   }
   pr.deleteProperty('HIST_POS');
   Logger.log('Pronto! Notas lidas desde ' + INICIO_HISTORICO + ': ' + total + '. Abra o app em Cotações > Notas fiscais para ligar os itens aos produtos.');
