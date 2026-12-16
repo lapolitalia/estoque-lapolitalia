@@ -8,6 +8,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CONS=[['congelado','Congelado','-18 °C ou inferior'],['resfriado','Resfriado','0 a 5 °C'],['descongelando','Resfriado / descongelando','0 a 5 °C'],['ambiente','Ambiente','Local seco e arejado'],['quente','Quente','Acima de 60 °C']];
+const CONS_OFF=new Set(['quente']);const consUso=()=>CONS.filter(c=>!CONS_OFF.has(c[0]));
 const consN=k=>(CONS.find(c=>c[0]===k)||[k,k])[1];
 const DEFCFG={impressora:'Elgin L42 PRO FULL',balanca:'Urano UR 10000 Light',balMin:2,balE:.1,nome:'Lapolitália',cnpj:'',fone:'',end:'Passo Fundo - RS',resp:'',tam:'60x60',w:60,h:60,folha:'rolo',qr:true,perguntar:true};
 const S={prod:{},etq:{},hist:[],cfg:{...DEFCFG},cons:'resfriado',filtro:'todos',editP:null,loaded:false,all:[],sel:new Set(),ori:'producao',contagens:[],cont:null,online:null};
@@ -344,12 +345,12 @@ function renderEtq(){
   sel.innerHTML=ps.length?'<option value="">Escolha…</option>'+Object.entries(grp).map(([g,a])=>`<optgroup label="${esc(g)}">${a.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup>`).join(''):'<option value="">Cadastre produtos na aba Produtos</option>';
   if(S.prod[cur])sel.value=cur;
   for(const b of document.querySelectorAll('#eOri button'))b.classList.toggle('on',b.dataset.o===S.ori);nfBtnUpd();$('#eManL').textContent=S.ori==='recebimento'?'Recebido em':'Manipulação';
-  $('#eCons').innerHTML=CONS.map(c=>`<button type="button" data-c="${c[0]}" class="${S.cons===c[0]?'on':''}">${c[1]}</button>`).join('');
+  $('#eCons').innerHTML=consUso().map(c=>`<button type="button" data-c="${c[0]}" class="${S.cons===c[0]?'on':''}">${c[1]}</button>`).join('');
   $('#respL').innerHTML=equipe().map(p=>`<option value="${esc(p.n)}">`).join('');
   if(!document.activeElement||document.activeElement.id!=='pkQ')renderPk();
   prev();
 }
-$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();S.rd=[];rdRender();if(p){S.cons=p.pad||S.cons;$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eRs').value='';S.manEd=false;if(S.ori==='recebimento')$('#eMaisOp').open=true;if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);$('#ePes').value='';if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
+$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();S.rd=[];rdRender();if(p){S.cons=p.pad||S.cons;if(CONS_OFF.has(S.cons))S.cons='resfriado';$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eRs').value='';S.manEd=false;if(S.ori==='recebimento')$('#eMaisOp').open=true;if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);$('#ePes').value='';if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
 $('#eOri').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.ori=b.dataset.o;if(S.ori==='recebimento')$('#eMaisOp').open=true;renderEtq();ficUpd();pesUpd()});
 $('#eCons').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.cons=b.dataset.c;renderEtq();recalc()});
 $('#eMan').addEventListener('change',()=>{S.manEd=true;recalc()});$('#eLote').addEventListener('input',()=>{S.loteEd=true});$('#eVal').addEventListener('input',()=>{S.valEd=true});
@@ -440,7 +441,7 @@ function renderVal(){
   const at=Object.values(S.etq);const cnt=k=>at.filter(e=>prazo(e.val)[0]===k).length;
   for(const id of [...S.sel])if(!S.etq[id])S.sel.delete(id);
   $('#vTiles').innerHTML=[['late',cnt('late'),'Vencidos'],['today',cnt('today'),'Vencem hoje'],['',cnt('tom'),'Vencem amanhã'],].map(([c,n,t])=>`<div class="tile ${c}"><b>${n}</b><span>${t}</span></div>`).join('');
-  $('#vFil').innerHTML=[['todos','Todos'],...CONS.filter(c=>!['ambiente','quente'].includes(c[0])).map(c=>[c[0],c[1]])].map(([k,t])=>`<button type="button" class="sm ${S.filtro===k?'on':''}" data-f="${k}">${t}</button>`).join('');
+  $('#vFil').innerHTML=[['todos','Todos'],...consUso().filter(c=>c[0]!=='ambiente').map(c=>[c[0],c[1]])].map(([k,t])=>`<button type="button" class="sm ${S.filtro===k?'on':''}" data-f="${k}">${t}</button>`).join('');
   const gs=grupos(),gv=$('#vGrp').value;$('#vGrp').innerHTML='<option value="">Todos os grupos</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');if(gs.includes(gv))$('#vGrp').value=gv;
   const g=$('#vGrp').value,ate=$('#vAte').value?parseLocal($('#vAte').value+'T23:59'):null;
   const vis=at.filter(e=>(S.filtro==='todos'||e.cons===S.filtro)&&(!g||grpOf(e)===g)&&(!ate||e.val<=ate)).sort((a,b)=>a.val-b.val);
@@ -493,7 +494,7 @@ const noEscopo=(e,v)=>!v||(v.startsWith('c:')?e.cons===v.slice(2):grpOf(e)===v.s
 function renderCont(){
   const box=$('#cBox');
   if(!S.cont){
-    const opts=[['','Todo o estoque'],...CONS.map(c=>['c:'+c[0],c[1]]),...grupos().map(g=>['g:'+g,'Grupo '+g])];
+    const opts=[['','Todo o estoque'],...consUso().map(c=>['c:'+c[0],c[1]]),...grupos().map(g=>['g:'+g,'Grupo '+g])];
     box.innerHTML=`<div class="grid"><form class="card" id="fC"><h3 style="margin-top:0">Nova contagem</h3><p class="note" style="margin-top:0">Escolha o que vai contar e leia ou digite o código de cada etiqueta encontrada. No fim, o app mostra o que não foi achado.</p><label for="cEsc">O que contar</label><select id="cEsc">${opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select><label for="cResp">Responsável</label><input id="cResp" list="respL"><div class="acts"><button class="pri">Começar contagem</button></div></form>
     <div><h3 style="margin-top:0">Contagens anteriores</h3>${S.contagens.length?`<table class="stack"><thead><tr><th>Data</th><th>Escopo</th><th class="num">Esperadas</th><th class="num">Achadas</th><th class="num">Não achadas</th><th class="num">Vencidas</th><th>Quem</th></tr></thead><tbody>${S.contagens.slice(0,30).map(c=>`<tr><td>${fdt(c.fim)}</td><td>${esc(escopoN(c.escopo))}</td><td class="num">${c.esperadas}</td><td class="num">${c.achadas}</td><td class="num">${(c.faltando||[]).length}</td><td class="num">${c.vencidas||0}</td><td>${esc(c.resp||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma contagem ainda.</div>'}</div></div>`;
     $('#cResp').value=USER;
@@ -1088,7 +1089,7 @@ function iniciar(){
   if(!iniciado){iniciado=true;setInterval(()=>{if(!document.hidden&&CONN){busca();envia()}},20000);setInterval(()=>{if(!document.hidden)renderVal()},60000);addEventListener('online',()=>{busca();envia()})}}
 
 $('#eMan').value=dtLocal(Date.now());$('#eLote').value=fd(Date.now()).replace(/\//g,'');
-$('#pPad').innerHTML=CONS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('#pPad').innerHTML=consUso().map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 fillP(null);setUser(USER);
 if(CONN)iniciar();else if(!/^#conectar=/.test(location.hash))mostraConn();
 route();render();
