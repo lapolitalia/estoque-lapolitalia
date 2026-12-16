@@ -97,14 +97,14 @@ const PT=0.3528;
 const tw=(t,fs,b)=>{cv.font=(b?'bold ':'')+'100px Arial,Helvetica,sans-serif';return cv.measureText(t).width/100*fs*PT};
 function fitLine(t,fs,b,w){let f=fs;while(f>4&&tw(t,f,b)>w)f-=.25;if(tw(t,f,b)<=w)return[t,f];let s=t;while(s.length>1&&tw(s+'…',f,b)>w)s=s.slice(0,-1);return[s+'…',f]}
 function layout(e,cfg){
-  const W=+cfg.w||60,H=+cfg.h||60,m=W<45?1.6:2.4,full=W-2*m,P=[],qrOn=cfg.qr!==false;
+  const W=+cfg.w||60,H=+cfg.h||60,m=W<45?1.6:2.4,full=W-2*m,P=[],qrOn=cfg.qr!==false,alta=H/W>=1.2;
   const B=[];
   B.push({k:'title',t:(e.nome||'Produto').toUpperCase(),fs:11});
   B.push({k:'row',l:consN(e.cons).toUpperCase(),v:e.qtd!=null&&e.qtd!==''?fnum(e.qtd)+' '+(e.un||''):'',fs:6.2,lb:1,vb:1});
   B.push({k:'hl'});
   if(e.vo)B.push({k:'row',l:'VAL. ORIGINAL:',v:fd(parseLocal(e.vo+'T00:00')).replace(/\/(\d\d)$/,'/20$1'),fs:6.2,lb:1});
   B.push({k:'row',l:e.origem==='recebimento'?'RECEBIDO EM:':'MANIPULAÇÃO:',v:e.man?fdtL(e.man):'--',fs:6.2,lb:1});
-  B.push({k:'row',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4,lb:1,vb:1});
+  B.push(alta?{k:'big',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4}:{k:'row',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4,lb:1,vb:1});
   if(e.forn)B.push({k:'row',l:'MARCA / FORN.:',v:e.forn,fs:6.2,lb:1});
   if(e.sif)B.push({k:'row',l:'SIF:',v:e.sif,fs:6.2,lb:1});
   if(e.lote)B.push({k:'row',l:'LOTE:',v:e.lote,fs:6.2,lb:1});
@@ -119,17 +119,21 @@ function layout(e,cfg){
   const BH=e.cod?6.2:0;if(BH)F.push({bar:1});
   F.push({t:'#'+(e.cod||''),fs:7.2,b:1,code:1});
   const LH=1.3,hlH=1.6;
-  const hOf=b=>b.k==='hl'?hlH:b.k==='title'?b.fs*PT*LH*2:b.fs*PT*LH;
+  const hOf=b=>b.k==='hl'?hlH:b.k==='title'?b.fs*PT*LH*2:b.k==='big'?b.fs*PT*LH*1.7:b.fs*PT*LH;
   const need=B.reduce((s,b)=>s+(b.k==='hl'?0:hOf(b)),0)+F.reduce((s,f)=>s+(f.bar?0:f.fs*PT*LH),0);
   const fixed=B.filter(b=>b.k==='hl').length*hlH+1+BH;
   const k=Math.min(1.35,Math.max(.45,(H-2*m-fixed)/need));
-  B.forEach(b=>{if(b.fs)b.fs*=k});F.forEach(f=>{if(f.fs)f.fs*=k});
+  // etiqueta alta (ex.: 60 × 75): o rodapé fica no tamanho normal e o espaço que sobra aumenta o nome, a validade e as linhas de cima
+  const needB=B.reduce((s,b)=>s+(b.k==='hl'?0:hOf(b)),0),needF=need-needB;
+  const kB=alta?Math.min(1.9,Math.max(k,(H-2*m-fixed-needF*k)/needB)):k;
+  B.forEach(b=>{if(b.fs)b.fs*=kB});F.forEach(f=>{if(f.fs)f.fs*=k});
   let y=m;
   for(const b of B){
     if(b.k==='title'){const words=b.t.split(/\s+/);let a='',out=[];for(const w of words){const tr=a?a+' '+w:w;if(tw(tr,b.fs,1)<=full||!a)a=tr;else{out.push(a);a=w}}out.push(a);if(out.length>2)out=[out[0],out.slice(1).join(' ')];
       for(const s of out){const[t,f]=fitLine(s,b.fs,1,full);P.push({t:'text',x:m,y:y+f*PT*.92,fs:f,b:1,s:t});y+=b.fs*PT*1.18}
       if(out.length===1)y+=b.fs*PT*.25;y+=b.fs*PT*.15;continue}
     if(b.k==='hl'){y+=hlH*.35;P.push({t:'hl',x:m,w:full,y});y+=hlH*.65;continue}
+    if(b.k==='big'){const lf=b.fs*.7;P.push({t:'text',x:m,y:y+lf*PT*.95,fs:lf,b:1,s:b.l});y+=lf*PT*LH;const[t,f]=fitLine(b.v,b.fs,1,full);P.push({t:'text',x:m,y:y+f*PT*.95,fs:f,b:1,s:t});y+=b.fs*PT*LH;continue}
     if(b.k==='text'){const[t,f]=fitLine(b.t,b.fs,0,full);P.push({t:'text',x:m,y:y+f*PT*.95,fs:f,b:0,s:t});y+=b.fs*PT*LH;continue}
     const lw=tw(b.l,b.fs,b.lb);let vfs=b.fs,v=b.v;
     if(v){const r=fitLine(v,b.fs,b.vb,Math.max(4,full-lw-1.5));v=r[0];vfs=r[1]}
