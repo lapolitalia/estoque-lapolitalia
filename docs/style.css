@@ -71,7 +71,9 @@ dialog::backdrop{background:#0008}
 .av.emo{background:#f3eee6;font-size:26px}
 .av.mini{width:24px;height:24px;font-size:11px;vertical-align:middle}.av.mini.emo{font-size:15px}
 .eq select{font-size:20px;padding:4px}
-.eq{display:grid;grid-template-columns:64px minmax(0,1fr) 110px auto;gap:8px;margin-bottom:8px}
+.eq{display:grid;grid-template-columns:64px minmax(0,1fr) 110px auto auto;gap:8px;margin-bottom:8px}
+.eqg{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:600;white-space:nowrap}.eqg input{width:22px;min-height:22px}
+body.equipe nav a.g,body.equipe #alertaNF{display:none!important}
 .cover{position:fixed;inset:0;background:var(--bg);z-index:20;display:grid;place-items:center;padding:20px}
 .cover[hidden]{display:none}
 .cbox{max-width:460px;width:100%}
@@ -189,3 +191,18 @@ dialog.nfd{max-width:760px;width:calc(100% - 16px);max-height:calc(100% - 16px);
 /* conferência pedido x nota */
 .banner.alerta{background:light-dark(#fde8e8,#3a1517);color:var(--late);border:1px solid var(--late);font-weight:500}.banner.alerta a{color:inherit;font-weight:700}
 .confc{min-width:220px}.confl{margin:6px 0;padding-left:18px;font-size:14px}.confl li{margin:2px 0}
+/* simplificação: mais opções recolhidas, botões grandes */
+.maisop{margin-top:14px}.maisop>summary,.sec>summary{cursor:pointer;font-weight:600;color:var(--mut);padding:8px 0;list-style-position:inside}
+.maisop[open]>summary{color:var(--ink)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px;margin-top:12px}
+.sec>summary{font:700 20px "Barlow Condensed",sans-serif;color:var(--ink);padding:10px 0}
+.sec[open]{padding-bottom:14px}
+#eResumo{margin:14px 0 0;font-size:16px;color:var(--ink)}
+#eMais .sub{display:block;margin-top:14px}
+button.grande{flex:1 1 100%;min-height:64px;font-size:22px}
+.etqacts #eSo{flex:1 1 100%}
+.scanbig input{min-height:60px;font-size:19px}.scanbig button{min-height:60px;font-size:18px;padding:0 22px}
+.tiles3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#vList .b button.bx{min-height:46px;padding:4px 20px;font-size:16px;font-weight:600}
+.cqsub{margin:-6px 0 16px}
+#cq-pedidos h3{margin-top:28px}

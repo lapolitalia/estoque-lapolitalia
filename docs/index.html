@@ -19,7 +19,7 @@
 <header>
   <div class="top"><h1>Estoque e etiquetas</h1><span id="emp">Lapolitália</span><span class="sp"></span><span id="sync" class="sync" title="Situação da conexão"></span><button type="button" id="quem" class="quem">Quem está usando?</button></div>
   <nav id="nav">
-    <a href="#etiquetar">Etiquetar</a><a href="#validades">Validades</a><a href="#contagem">Contagem</a><a href="#estoque">Estoque</a><a href="#cotacoes">Cotações</a><a href="#produtos">Produtos</a><a href="#ajustes">Ajustes</a>
+    <a href="#etiquetar">🏷️ Etiquetar</a><a href="#validades">📦 Dar baixa</a><a href="#contagem">🔢 Contagem</a><a href="#estoque" class="g">Estoque</a><a href="#cotacoes" class="g">Cotações</a><a href="#produtos" class="g">Produtos</a><a href="#ajustes" class="g">Ajustes</a>
   </nav>
 </header>
 <main>
@@ -46,10 +46,6 @@
           <div id="eFdW" hidden><label for="eFd" id="eFdL">Fardos/caixas</label><input id="eFd" type="number" min="0" inputmode="numeric" placeholder="0"></div>
           <div><label for="eCop">Nº de etiquetas</label><input id="eCop" type="number" min="1" max="200" value="1"></div>
         </div>
-        <div class="row">
-          <div><label for="eMan" id="eManL">Manipulação</label><input id="eMan" type="datetime-local"></div>
-          <div><label for="eVal">Validade</label><input id="eVal" type="datetime-local"></div>
-        </div>
         <div id="fv" class="fv" hidden>
           <p class="note" style="margin-top:0">Este produto usa a validade da embalagem. Tire uma foto da data ou digite.</p>
           <div class="fvl">
@@ -62,6 +58,16 @@
           <p class="note" id="fvMsg"></p>
           <label class="fvok" id="fvOkL" hidden><input type="checkbox" id="fvOk"> Conferi a data com a embalagem</label>
         </div>
+        <div id="fic" class="fv" hidden>
+          <label class="fvok" style="margin-top:0"><input type="checkbox" id="ficOk" checked> Dar baixa nos ingredientes da ficha técnica</label>
+          <div id="ficL"></div>
+        </div>
+        <p class="note" id="eResumo"></p>
+        <details id="eMaisOp" class="maisop"><summary>Mais opções (datas, lote, fornecedor, rendimento, observação)</summary>
+        <div class="row">
+          <div><label for="eMan" id="eManL">Manipulação</label><input id="eMan" type="datetime-local"></div>
+          <div><label for="eVal">Validade</label><input id="eVal" type="datetime-local"></div>
+        </div>
         <div id="rdW" class="fv" hidden>
           <b>Rendimento (opcional)</b>
           <p class="note" style="margin-top:4px">Leia a etiqueta da caixa de onde saiu a matéria-prima e o peso que foi usado. Com a quantidade produzida, o app calcula a perda.</p>
@@ -69,15 +75,11 @@
           <div class="rdadd"><input id="rdCod" placeholder="Código da caixa (LP…)" autocomplete="off" aria-label="Código da etiqueta da caixa"><input id="rdQ" inputmode="decimal" placeholder="Peso usado" aria-label="Peso usado"><button type="button" id="rdCam" class="sm">📷</button><button type="button" id="rdAdd" class="sm">Adicionar</button></div>
           <p class="note" id="rdRes"></p>
         </div>
-        <div id="fic" class="fv" hidden>
-          <label class="fvok" style="margin-top:0"><input type="checkbox" id="ficOk" checked> Dar baixa nos ingredientes da ficha técnica</label>
-          <div id="ficL"></div>
-        </div>
         <div class="row">
           <div><label for="eLote">Lote</label><input id="eLote"></div>
           <div><label for="eResp">Responsável</label><input id="eResp" list="respL"><datalist id="respL"></datalist></div>
         </div>
-        <details id="eMais"><summary style="cursor:pointer;margin-top:12px;font-weight:600">Dados do fornecedor (recebimento e insumos abertos)</summary>
+        <div id="eMais"><b class="sub">Dados do fornecedor</b>
           <div class="row">
             <div><label for="eForn">Marca / fornecedor</label><input id="eForn"></div>
             <div><label for="eSif">SIF / registro</label><input id="eSif"></div>
@@ -85,13 +87,13 @@
             <div><label for="eNf">Nota fiscal</label><input id="eNf" inputmode="numeric"></div>
             <div><label for="eRs">Valor pago no total (R$)</label><input id="eRs" inputmode="decimal" placeholder="ex.: 150,00"></div>
           </div>
-        </details>
+        </div>
         <label for="eObs">Observação (opcional)</label><input id="eObs" placeholder="ex.: contém glúten, sem lactose">
-        <div class="acts">
-          <button class="pri" type="submit">Salvar e baixar PDF</button>
+        </details>
+        <div class="acts etqacts">
+          <button class="pri grande" type="submit">🖨️ Imprimir etiqueta</button>
           <button type="button" id="eSo">Só salvar no estoque</button>
         </div>
-        <p class="note">Cada etiqueta vira um item no estoque, com código próprio. Ao usar ou descartar, dê baixa pelo código ou na lista de validades.</p>
       </form>
       <div class="pv">
         <div class="roll"><div class="paper" id="prev"></div></div>
@@ -101,11 +103,11 @@
   </section>
 
   <section class="view" id="v-validades">
-    <h2>Validades</h2>
-    <div class="tiles" id="vTiles"></div>
-    <form class="scan" id="fScan"><input id="scan" placeholder="Digite ou leia o código da etiqueta para dar baixa" aria-label="Código da etiqueta"><button type="button" class="cam" data-cam="scan">Ler com a câmera</button><button class="pri">Baixar</button></form>
+    <h2>Dar baixa e validades</h2>
+    <form class="scan scanbig" id="fScan"><input id="scan" placeholder="Digite ou leia o código da etiqueta para dar baixa" aria-label="Código da etiqueta"><button type="button" class="cam" data-cam="scan">📷 Ler etiqueta</button><button class="pri">Baixar</button></form>
+    <div class="tiles tiles3" id="vTiles"></div>
     <div class="seg" id="vFil" style="margin-bottom:10px"></div>
-    <div class="row" style="max-width:640px"><div><label for="vGrp">Grupo</label><select id="vGrp"></select></div><div><label for="vAte">Vence até (data)</label><input id="vAte" type="date"></div></div>
+    <details class="maisop" style="margin:0 0 12px"><summary>Filtrar por grupo ou data</summary><div class="row" style="max-width:640px"><div><label for="vGrp">Grupo</label><select id="vGrp"></select></div><div><label for="vAte">Vence até (data)</label><input id="vAte" type="date"></div></div></details>
     <div class="bulk" id="vBulk" hidden><b id="vSelN"></b><button type="button" class="sm" data-b="pdf">Reimprimir</button><button type="button" class="sm" data-b="usado">Usado</button><button type="button" class="sm" data-b="descartado">Descartado</button><span id="vBulkX" style="display:contents"></span><button type="button" class="sm" data-b="excluir">Excluir</button><button type="button" class="sm" data-b="limpar">Limpar seleção</button></div>
     <div id="vList"></div>
   </section>
@@ -121,25 +123,31 @@
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0 0 12px"><input type="checkbox" id="sCtl" style="width:22px;min-height:22px"> Mostrar só os itens controlados</label>
     <div class="acts" style="margin:0 0 14px"><button id="cpCompra">Copiar lista de compras</button><button id="csv">Baixar planilha (CSV)</button></div>
     <div id="sTab"></div>
-    <h3>Rendimento e perdas (últimos 90 dias)</h3>
+    <details class="sec"><summary>⚖️ Rendimento e perdas (últimos 90 dias)</summary>
     <p class="note" style="margin-top:0">Quando a produção informa de qual caixa saiu a matéria-prima e quanto pesou, o app calcula a perda e o custo real. Compare fornecedores.</p>
     <div id="rdTab"></div>
-    <h3>Descartes (últimos 90 dias)</h3>
+    </details>
+    <details class="sec"><summary>🗑 Descartes (últimos 90 dias)</summary>
     <div id="dsTab"></div>
-    <h3>Rastrear lote, nota ou fornecedor</h3>
+    </details>
+    <details class="sec"><summary>🔎 Rastrear lote, nota ou fornecedor</summary>
     <form id="fTr" class="acts" style="margin:0 0 6px"><input id="trQ" placeholder="Lote, número da NF, fornecedor ou código LP…" style="flex:1;min-width:200px"><button class="pri">Rastrear</button></form>
     <div id="trRes"></div>
-    <h3>Entradas (últimos 30 dias)</h3>
+    </details>
+    <details class="sec"><summary>📥 Entradas (últimos 30 dias)</summary>
     <div class="acts" style="margin:0 0 10px"><select id="enOri" style="max-width:240px" aria-label="Tipo de entrada"><option value="">Todas as entradas</option><option value="producao">Produção</option><option value="recebimento">Recebimento</option></select><button id="enCsv">Baixar entradas (CSV)</button></div>
     <div id="enTab"></div>
-    <h3>Últimas baixas</h3>
+    </details>
+    <details class="sec"><summary>📤 Últimas baixas</summary>
     <div id="hTab"></div>
-  </section>
+    </details>
+    </section>
 
   <section class="view" id="v-cotacoes">
     <h2>Cotações e pedidos</h2>
     <div class="banner" id="cqAviso" hidden>Para guardar as cotações na planilha da empresa, atualize o servidor: cole o <b>Codigo.gs</b> novo no Apps Script e publique uma nova versão. Até lá, os preços ficam só neste aparelho.</div>
-    <div class="seg cqabas" id="cqAbas"><button type="button" data-a="comparar">📊 Comparar preços</button><button type="button" data-a="rodada">🧾 Cotação da semana</button><button type="button" data-a="lancar">✍️ Lançar preços</button><button type="button" data-a="notas">📄 Notas fiscais</button><button type="button" data-a="pedido">🛒 Fazer pedido</button><button type="button" data-a="pedidos">📦 Pedidos feitos</button><button type="button" data-a="fornecedores">🚚 Fornecedores</button></div>
+    <div class="seg cqabas" id="cqAbas"><button type="button" data-a="comparar">📊 Comparar preços</button><button type="button" data-a="rodada">🧾 Cotação da semana</button><button type="button" data-a="pedido">🛒 Pedidos</button><button type="button" data-a="cad">📁 Cadastros e notas</button></div>
+    <div class="seg cqsub" id="cqCad" hidden><button type="button" class="sm" data-a="fornecedores">🚚 Fornecedores</button><button type="button" class="sm" data-a="notas">📄 Notas fiscais</button><button type="button" class="sm" data-a="lancar">✍️ Lançar preços à mão</button></div>
 
     <div id="cq-comparar">
       <div class="tiles" id="cqTiles"></div>
@@ -183,7 +191,7 @@
       </div>
     </div>
 
-    <div id="cq-pedidos" hidden><div id="cqPdTab"></div></div>
+    <div id="cq-pedidos" hidden><h3>📦 Pedidos feitos</h3><div id="cqPdTab"></div></div>
 
     <div id="cq-fornecedores" hidden>
       <div class="grid">
@@ -253,6 +261,7 @@
           <label for="aSt">Outros tipos de baixa (separados por vírgula)</label><input id="aSt" placeholder="ex.: Transferido para loja, Vendido, Doado">
           <h3>Equipe</h3>
           <p class="note" style="margin-top:0">Quem usa o app toca no próprio nome. O PIN de 4 números é opcional e só serve para ninguém registrar no nome de outro.</p>
+          <p class="note">Marque <b>Gestor</b> em quem pode ver Estoque, Cotações, Produtos e Ajustes. A equipe vê só Etiquetar, Dar baixa e Contagem. Coloque PIN em todo gestor. Se ninguém for marcado, todos veem tudo.</p>
           <div id="aEq"></div>
           <button type="button" class="sm" id="aEqAdd" style="margin-top:8px">+ Adicionar pessoa</button>
           <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:14px"><input type="checkbox" id="aPerg" style="width:22px;min-height:22px"> Perguntar quem está usando quando o app ficar parado por 30 minutos</label>
