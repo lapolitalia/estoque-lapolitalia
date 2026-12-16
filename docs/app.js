@@ -440,7 +440,7 @@ function renderVal(){
   const at=Object.values(S.etq);const cnt=k=>at.filter(e=>prazo(e.val)[0]===k).length;
   for(const id of [...S.sel])if(!S.etq[id])S.sel.delete(id);
   $('#vTiles').innerHTML=[['late',cnt('late'),'Vencidos'],['today',cnt('today'),'Vencem hoje'],['',cnt('tom'),'Vencem amanhã'],].map(([c,n,t])=>`<div class="tile ${c}"><b>${n}</b><span>${t}</span></div>`).join('');
-  $('#vFil').innerHTML=[['todos','Todos'],...CONS.map(c=>[c[0],c[1]])].map(([k,t])=>`<button type="button" class="sm ${S.filtro===k?'on':''}" data-f="${k}">${t}</button>`).join('');
+  $('#vFil').innerHTML=[['todos','Todos'],...CONS.filter(c=>!['ambiente','quente'].includes(c[0])).map(c=>[c[0],c[1]])].map(([k,t])=>`<button type="button" class="sm ${S.filtro===k?'on':''}" data-f="${k}">${t}</button>`).join('');
   const gs=grupos(),gv=$('#vGrp').value;$('#vGrp').innerHTML='<option value="">Todos os grupos</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');if(gs.includes(gv))$('#vGrp').value=gv;
   const g=$('#vGrp').value,ate=$('#vAte').value?parseLocal($('#vAte').value+'T23:59'):null;
   const vis=at.filter(e=>(S.filtro==='todos'||e.cons===S.filtro)&&(!g||grpOf(e)===g)&&(!ate||e.val<=ate)).sort((a,b)=>a.val-b.val);
