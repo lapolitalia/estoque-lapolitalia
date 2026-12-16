@@ -822,8 +822,9 @@ async function cqLSalvar(){const fid=CQ.lanF;if(!fid){toast('Escolha o fornecedo
   for(const r of rows){r.querySelector('.lp').value='';r.querySelector('.lo').value=''}
   localDerive();envia();renderCqLancar();toast(`${n} preço${n>1?'s':''} de ${fornNome(fid)} salvo${n>1?'s':''}.`)}
 /* --- fornecedores --- */
-function renderCqForn(editando){const fs=fornList(),pa=precosAtuais(),n={},ganha={};for(const [pid,a] of Object.entries(pa)){for(const x of a)n[x.fid]=(n[x.fid]||0)+1;if(a.length>1)ganha[a[0].fid]=(ganha[a[0].fid]||0)+1}
-  $('#cqFTab').innerHTML=fs.length?`<table class="stack"><thead><tr><th>Fornecedor</th><th>Contato</th><th class="num">Produtos com preço</th><th class="num">Mais barato em</th><th></th></tr></thead><tbody>${fs.map(f=>`<tr><td><b>${esc(f.nome)}</b>${f.obs?`<br><span class="note">${esc(f.obs)}</span>`:''}</td><td>${esc([f.contato,f.fone,f.email].filter(Boolean).join(' · '))||'–'}</td><td class="num">${n[f.id]||0}</td><td class="num">${ganha[f.id]||0}</td><td><button type="button" class="sm" data-edf="${esc(f.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum fornecedor cadastrado ainda.</div>';
+function renderCqForn(editando){const todos=fornList(),fs=todos.filter(f=>!f.fora),fora=todos.filter(f=>f.fora),pa=precosAtuais(),n={},ganha={};for(const [pid,a] of Object.entries(pa)){for(const x of a)n[x.fid]=(n[x.fid]||0)+1;if(a.length>1)ganha[a[0].fid]=(ganha[a[0].fid]||0)+1}
+  $('#cqFTab').innerHTML=fs.length?`<table class="stack"><thead><tr><th>Fornecedor</th><th>Contato</th><th class="num">Produtos com preço</th><th class="num">Mais barato em</th><th></th></tr></thead><tbody>${fs.map(f=>`<tr><td><b>${esc(f.nome)}</b>${f.obs?`<br><span class="note">${esc(f.obs)}</span>`:''}</td><td>${esc([f.contato,f.fone,f.email].filter(Boolean).join(' · '))||'–'}</td><td class="num">${n[f.id]||0}</td><td class="num">${ganha[f.id]||0}</td><td><div class="acts" style="margin:0"><button type="button" class="sm" data-edf="${esc(f.id)}">Editar</button><button type="button" class="sm" data-fora="${esc(f.id)}" title="Não aparece mais na Cotação da semana">Tirar da cotação</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum fornecedor cadastrado ainda.</div>';
+  if(fora.length)$('#cqFTab').innerHTML+=`<details class="sec"><summary>🚫 Fora da cotação (${fora.length})</summary><p class="note" style="margin-top:0">Não aparecem na Cotação da semana. Os preços e notas deles continuam guardados.</p><div class="forachips">${fora.map(f=>`<span class="forach">${esc(f.nome)} <button type="button" class="sm" data-dentro="${esc(f.id)}">Voltar</button></span>`).join('')}</div></details>`;
   const sug=new Set();for(const nf of Object.values(L.nf||{}))if(nf.fornNome)sug.add(nf.fornNome);for(const e of S.all||[])if(e.forn)sug.add(e.forn);for(const f of fs)sug.delete(f.nome);
   $('#cqFSug').innerHTML=[...sug].sort().map(s=>`<option value="${esc(s)}">`).join('');
   if(!editando)cqFFill(CQ.edF?L.forn?.[CQ.edF]:null)}
@@ -901,7 +902,7 @@ const rdCur=()=>CQ.rd&&L.rod?.[CQ.rd]?structuredClone(L.rod[CQ.rd]):null;
 function rdAbre(id){CQ.rd=id||'';lsSet('lapo-cq-rd',CQ.rd);renderCqRodada(true)}
 async function rdNova(){const now=Date.now(),its=rdSugestoes(),pa=precosAtuais();
   const cont={};for(const it of its)for(const x of pa[it.pid]||[])cont[x.fid]=(cont[x.fid]||0)+1;
-  const fs=Object.keys(cont).filter(f=>L.forn?.[f]).sort((a,b)=>cont[b]-cont[a]).slice(0,3);
+  const fs=Object.keys(cont).filter(f=>L.forn?.[f]&&!L.forn[f].fora).sort((a,b)=>cont[b]-cont[a]).slice(0,3);
   const r={id:'R'+uid()+uid(),data:now,prazo:rdFimDia(now+2*864e5),status:'aberta',por:USER,itens:its,forns:fs.map(fid=>({fid,nome:fornNome(fid),tok:rdTok()})),esc:{},man:{},obsForn:''};
   await rdSalva(r);rdAbre(r.id);toast(its.length?`Cotação criada com ${its.length} produto${its.length>1?'s':''} abaixo do mínimo.`:'Cotação criada. Inclua os produtos que quer cotar.')}
 function rdTexto(r,f){const emp=S.cfg.nome||'Lapolitália',fo=L.forn?.[f.fid]||{};
@@ -926,7 +927,7 @@ function renderCqRodada(forca){const box=$('#cqRd');if(!box)return;if(!forca&&((
       <td><div class="cqq"><input class="rq" inputmode="decimal" value="${esc(fnum(it.q))}" aria-label="Quantidade de ${esc(p.nome)}" ${fech?'disabled':''}><span>${esc(it.emb||p.un||'')}</span></div></td>
       <td class="num">${b?`${reais(b.preco)}/${esc(p.un||'un')}<br><span class="note">${esc(fornNome(b.fid))}</span>`:'<span class="note">sem preço</span>'}</td>
       <td>${fech?'':`<button type="button" class="sm" data-rdrm="${esc(it.pid)}" title="Tirar da cotação">Tirar</button>`}</td></tr>`}).join('');
-  const fsAll=fornList();
+  const fsAll=fornList().filter(f=>!f.fora||fsSel.has(f.id));
   const chips=fsAll.map(f=>`<button type="button" class="sm rdch${fsSel.has(f.id)?' on':''}" data-rdf="${esc(f.id)}" ${fech?'disabled':''} aria-pressed="${fsSel.has(f.id)}">${fsSel.has(f.id)?'✓ ':''}${esc(f.nome)}</button>`).join('');
   const envs=(r.forns||[]).map(f=>{const fo=L.forn?.[f.fid]||{},rp=rdResp(r,f.fid);
     return`<tr><td><b>${esc(f.nome)}</b><br><span class="note">${esc(fo.fone||fo.email||'sem WhatsApp cadastrado')}</span></td>
@@ -1060,7 +1061,8 @@ $('#cqF').addEventListener('submit',async ev=>{ev.preventDefault();const nome=$(
   toast((CQ.edF?'Fornecedor atualizado: ':'Fornecedor cadastrado: ')+nome);const novo=!CQ.edF;cqFFill(null);renderCqForn();if(novo&&!CQ.lanF){CQ.lanF=id}});
 $('#cqFLimpa').addEventListener('click',()=>cqFFill(null));
 $('#cqFDel').addEventListener('click',async()=>{const f=L.forn?.[CQ.edF];if(!f)return;const i=await ask('Excluir '+f.nome+'?','Os preços dele deixam de aparecer na comparação. Os pedidos já feitos continuam no histórico.',['Excluir','Cancelar']);if(i!==0)return;await del('fornecedores',f.id);if(CQ.lanF===f.id)CQ.lanF='';cqFFill(null);toast('Fornecedor excluído.')});
-$('#cqFTab').addEventListener('click',ev=>{const b=ev.target.closest('[data-edf]');if(!b)return;cqFFill(L.forn?.[b.dataset.edf]);$('#cqF').scrollIntoView({block:'start',behavior:'smooth'});$('#cqFNome').focus()});
+$('#cqFTab').addEventListener('click',async ev=>{const t=ev.target.closest('[data-fora],[data-dentro]');if(t){const id=t.dataset.fora||t.dataset.dentro,f=L.forn?.[id];if(f){await put('fornecedores',id,{...f,fora:!!t.dataset.fora,mov:Date.now()});toast(t.dataset.fora?f.nome+' saiu da cotação.':f.nome+' voltou para a cotação.')}return}
+  const b=ev.target.closest('[data-edf]');if(!b)return;cqFFill(L.forn?.[b.dataset.edf]);$('#cqF').scrollIntoView({block:'start',behavior:'smooth'});$('#cqFNome').focus()});
 $('#cqPTodos').addEventListener('change',renderCqPedido);$('#cqPBusca').addEventListener('input',renderCqPedido);
 function pedLinha(tr){const pid=tr.dataset.pp,q=num(tr.querySelector('.pq').value),f=tr.querySelector('.pf');const it={...(CQ.ped[pid]||{})};it.q=q!=null&&q>0?q:null;if(f)it.fid=f.value;if(it.q==null&&!f?.value)delete CQ.ped[pid];else CQ.ped[pid]=it;pedSave();
   const pa=precosAtuais()[pid]||[],pr=(pa.find(x=>x.fid===it.fid)||pa[0]||{}).preco;tr.cells[4].textContent=it.q&&pr!=null?reais(it.q*pr):'';renderCqResumo()}
