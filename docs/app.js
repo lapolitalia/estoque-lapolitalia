@@ -534,7 +534,7 @@ const noEscopo=(e,v)=>!v||(v.startsWith('l:')?localEtq(e)===v.slice(2):v.startsW
 function renderCont(){
   const box=$('#cBox');
   if(!S.cont){
-    const opts=[['','Todo o estoque'],...LOCAIS.map(l=>['l:'+l[0],locN(l[0])]),...grupos().map(g=>['g:'+g,'Grupo '+g])];
+    const opts=[['','Todo o estoque'],...LOCAIS.map(l=>['l:'+l[0],locN(l[0])])]; // só ambientes; contagem antiga por grupo continua aparecendo no histórico
     box.innerHTML=`<div class="grid"><form class="card" id="fC"><h3 style="margin-top:0">Nova contagem</h3><p class="note" style="margin-top:0">Escolha o que vai contar e leia ou digite o código de cada etiqueta encontrada. No fim, o app mostra o que não foi achado.</p><label for="cEsc">O que contar</label><select id="cEsc">${opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select><label for="cResp">Responsável</label><input id="cResp" list="respL"><div class="acts"><button class="pri">Começar contagem</button></div></form>
     <div><h3 style="margin-top:0">Contagens anteriores</h3>${S.contagens.length?`<table class="stack"><thead><tr><th>Data</th><th>Escopo</th><th class="num">Esperadas</th><th class="num">Achadas</th><th class="num">Não achadas</th><th class="num">Vencidas</th><th>Quem</th></tr></thead><tbody>${S.contagens.slice(0,30).map(c=>`<tr><td>${fdt(c.fim)}</td><td>${esc(escopoN(c.escopo))}</td><td class="num">${c.esperadas}</td><td class="num">${c.achadas}</td><td class="num">${(c.faltando||[]).length}</td><td class="num">${c.vencidas||0}</td><td>${esc(c.resp||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma contagem ainda.</div>'}</div></div>`;
     $('#cResp').value=USER;

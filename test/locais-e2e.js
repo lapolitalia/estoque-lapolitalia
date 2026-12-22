@@ -47,6 +47,8 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.screenshot({ path: OUT + '/local-2-dar-baixa.png' });
   // contagem por local
   await ir('contagem');
+  const oc = await A.$$eval('#cEsc option', o => o.map(x => x.value));
+  ok(oc.join() === ',l:secos,l:resf,l:cong,l:emb,l:limp', 'contagem oferece só todo o estoque e os cinco ambientes');
   await A.selectOption('#cEsc', 'l:cong'); await A.click('#fC button.pri'); await sleep(300);
   ok((await A.textContent('#cBox .tile b')) === '2', 'contagem do congelamento espera 2');
   await A.fill('#cScan', 'LPAAAAA3'); await A.press('#cScan', 'Enter'); await sleep(200);
