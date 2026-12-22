@@ -29,8 +29,8 @@ async function novo(browser) {
   // ajustes: equipe
   await A.goto('http://localhost:8080/#ajustes');
   await A.fill('#aEq .eq input', 'Maria');
-  await A.click('#aEqAdd'); await A.fill('#aEq .eq:nth-child(2) input', 'João');
-  await A.fill('#aEq .eq:nth-child(2) input:nth-child(2)', '1234');
+  await A.click('#aEqAdd'); await A.fill('#aEq .eq:nth-child(2) input[aria-label="Nome"]', 'João');
+  await A.fill('#aEq .eq:nth-child(2) input[aria-label="PIN"]', '1234');
   await A.click('#fA button.pri');
   await sleep(500);
   // produto
@@ -48,10 +48,10 @@ async function novo(browser) {
   // etiqueta
   await A.goto('http://localhost:8080/#etiquetar');
   const pid = await A.$eval('#eProd optgroup option', o => o.value);
-  await A.selectOption('#eProd', pid);
+  await A.evaluate(id => { const s = document.querySelector('#eProd'); s.value = id; s.dispatchEvent(new Event('change')); }, pid);
   await A.fill('#eQtd', '2,5'); await A.fill('#eCop', '3');
   const dl = A.waitForEvent('download');
-  await A.click('#fE button.pri');
+  await A.click('#fE button[type=submit]');
   const d = await dl; await d.saveAs('/tmp/teste.pdf');
   console.log('PDF bytes', fs.statSync('/tmp/teste.pdf').size);
   await A.screenshot({ path: '/tmp/s2-etiquetar.png', fullPage: true });
