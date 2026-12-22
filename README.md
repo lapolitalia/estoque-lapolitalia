@@ -6,6 +6,14 @@
 
 Acesso: um link/QR de conexão da empresa liga cada aparelho uma vez. Para cortar o acesso de um aparelho perdido, rode `trocarChave` no Apps Script e reconecte os aparelhos.
 
+## Os 5 estoques (locais)
+
+Insumos secos, câmara fria de resfriamento, câmara fria de congelamento, embalagens e produtos de limpeza. O app descobre o
+local sozinho: grupo "Produtos de limpeza" ou "Embalagens" vai para o estoque do mesmo nome; o resto vai pela conservação da
+etiqueta (congelado, resfriado/descongelando, ambiente). Nada é gravado na etiqueta, então o que já estava no estoque também
+aparece no local certo. Para um produto que fica em outro lugar, use **Produtos > Onde fica guardado**.
+Teste: `node test/locais-e2e.js <link de conexão> <chave>`.
+
 ## Cotações e pedidos de compra
 
 Aba **Cotações** no app: comparar preços por fornecedor (mais barato em destaque, histórico e gráfico), lançar preços passados pelos fornecedores, puxar os preços pagos nas notas fiscais (XML), montar o pedido separado por fornecedor e enviar por WhatsApp ou e-mail.
