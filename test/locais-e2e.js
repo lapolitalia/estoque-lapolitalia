@@ -14,7 +14,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   P('L3', 'Marmita 500 ml', 'Embalagens', 'un', 'ambiente');
   P('L4', 'Detergente neutro', 'Produtos de limpeza', 'L', 'ambiente');
   P('L5', 'Ervilha', 'Legumes congelados', 'kg', 'congelado');
-  P('L6', 'Queijo muçarela', 'Laticínios', 'kg', 'resfriado');
+  P('L6', 'Queijo muçarela', 'Laticínios', 'kg', 'resfriado', { mini: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' });
   P('L7', 'Molho bolonhesa', 'Molhos', 'kg', 'resfriado', { tipo: 'Pré-preparo' });
   P('L8', 'Lasanha pronta', 'Massas', 'kg', 'congelado', { tipo: 'Pronto da cozinha' });
   const E = (cod, pid, nome, cons, qtd, un, dias) => ops.push({ col: 'etiquetas', id: cod, obj: { id: cod, cod, pid, nome, cons, qtd, un, man: now, val: now + dias * D, lote: '221226', status: 'ativo', criado: now, mov: now, origem: 'recebimento' } });
@@ -68,6 +68,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.click('#sLoc button[data-l=""]'); await A.fill('#sBusca', 'mucarela'); await sleep(200);
   ok(await A.locator('#sTab tbody tr').count() === 1, 'busca sem acento acha o produto');
   await A.fill('#sBusca', '');
+  ok(await A.locator('#sTab tr:has-text("muçarela") img.th').count() === 1 && await A.locator('#sTab span.th').count() === 7, 'foto do produto no Estoque (símbolo do grupo quando não tem foto)');
   // insumos x manipulados
   ok(await A.locator('#sTab section[data-tipo=ins] tbody tr').count() === 6 && await A.locator('#sTab section[data-tipo=man] tbody tr').count() === 2, 'Tudo: 6 insumos e 2 manipulados em blocos separados');
   await A.screenshot({ path: OUT + '/tipo-1-tudo.png', fullPage: true });
