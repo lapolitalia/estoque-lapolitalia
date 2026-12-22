@@ -19,6 +19,8 @@ A tela Estoque separa insumos comprados de manipulados na cozinha pelo campo Tip
 Os grupos Material de Limpeza e Embalagens não exigem validade (etiqueta e nota). Sem data, o item nunca conta como vencido.
 Teste: `node test/sem-validade-e2e.js <link de conexão> <chave>`.
 
+Revisão geral de 22/12/2026 (toque duplo, etiqueta em gramas, nota recebida duas vezes, validade vencida e outros): `node test/revisao-e2e.js <link de conexão> <chave>`.
+
 ## Cotações e pedidos de compra
 
 Aba **Cotações** no app: comparar preços por fornecedor (mais barato em destaque, histórico e gráfico), lançar preços passados pelos fornecedores, puxar os preços pagos nas notas fiscais (XML), montar o pedido separado por fornecedor e enviar por WhatsApp ou e-mail.

@@ -69,7 +69,7 @@ function doGet(e) {
       if (v[i][2] === true || v[i][2] === 'TRUE') { r.push({ id: String(id), x: 1 }); continue; }
       var d; try { d = JSON.parse(v[i][3]); } catch (err) { continue; }
       if (col === 'etiquetas' && !desde && d.status !== 'ativo' && (d.mov || 0) < lim) continue;
-      if (col === 'notas' && !desde && (d.emi || 0) < t - 45 * 864e5) continue;
+      if (col === 'notas' && !desde && (d.emi || 0) < t - 45 * 864e5 && !(d.receb && d.receb.em > t - 90 * 864e5)) continue; // com conferência, fica 90 dias
       r.push({ id: String(id), d: d });
     }
     out[col] = r;
@@ -99,13 +99,16 @@ function doPost(e) {
   }
 }
 
+/** Texto que começa com = + - @ viraria fórmula na planilha; o apóstrofo faz o Google guardar como texto. */
+function texto_(v) { return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; }
+
 function linha_(col, op, t) {
   var d = op.del ? null : op.obj;
   var row = [String(op.id), t, !!op.del, d ? JSON.stringify(d) : ''];
   (LEGIVEL[col] || []).forEach(function (c) {
     var v = d ? d[c[1]] : '';
     if (c[2] === 'd' && v) v = new Date(Number(v));
-    row.push(v == null ? '' : v);
+    row.push(v == null ? '' : texto_(v));
   });
   return row;
 }
@@ -255,7 +258,7 @@ function salvarFoto_(f) {
   var nome = String(f.nome || 'produto').replace(/[\\\/:*?"<>|]/g, ' ').slice(0, 80) + ' (' + String(f.pid || '') + ').jpg';
   var blob = Utilities.newBlob(Utilities.base64Decode(f.b64), 'image/jpeg', nome);
   var arq = pastaFotos_().createFile(blob);
-  if (f.antiga) { try { DriveApp.getFileById(f.antiga).setTrashed(true); } catch (e) {} }
+  if (f.antiga) { try { var velha = DriveApp.getFileById(f.antiga), pv = velha.getParents(); if (pv.hasNext() && pv.next().getName() === PASTA_FOTOS) velha.setTrashed(true); } catch (e) {} } // só apaga fotos da pasta do app
   return { ok: true, id: arq.getId() };
 }
 function lerFoto_(id) {
@@ -371,7 +374,7 @@ function registraPrecos_(notas) {
     if (!n || tem[n.chave]) return;
     tem[n.chave] = 1;
     (n.itens || []).forEach(function (it) {
-      linhas.push(["'" + n.chave, it.n, new Date(n.emi), "'" + n.cnpj, n.fornNome, "'" + n.num, "'" + it.cod, it.nome, it.un, it.q, it.vUn, it.v]);
+      linhas.push(["'" + n.chave, it.n, new Date(n.emi), "'" + n.cnpj, texto_(n.fornNome), "'" + n.num, "'" + it.cod, texto_(it.nome), texto_(it.un), it.q, it.vUn, it.v]);
     });
     if (n.cnpj) forn[n.cnpj] = n.fornNome;
   });
