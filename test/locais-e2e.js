@@ -9,7 +9,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   const post = ops => fetch('http://localhost:8080/macros/s/TESTE/exec', { method: 'POST', body: JSON.stringify({ k: key, ops }) }).then(r => r.json());
   const now = Date.now(), D = 864e5, ops = [{ col: 'config', id: 'geral', obj: { nome: 'Lapolitália', w: 60, h: 75, equipe: [{ n: 'Carla', g: true }, { n: 'Ana' }] } }];
   const P = (id, nome, grupo, un, pad, x = {}) => ops.push({ col: 'produtos', id, obj: { id, nome, grupo, tipo: 'Insumo', un, pad, val: { resfriado: 5, congelado: 90, ambiente: 180 }, ...x } });
-  P('L1', 'Farinha de trigo', 'Mercearia e secos', 'kg', 'ambiente', { min: 20 });
+  P('L1', 'Farinha de trigo', 'Insumos secos', 'kg', 'ambiente', { min: 20 });
   P('L2', 'Frango desfiado', 'Carnes de frango', 'kg', 'resfriado', { nfMap: [{ cnpj: '1', cod: 'F', f: 1 }] });
   P('L3', 'Marmita 500 ml', 'Embalagens', 'un', 'ambiente');
   P('L4', 'Detergente neutro', 'Produtos de limpeza', 'L', 'ambiente');
