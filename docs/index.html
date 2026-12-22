@@ -286,7 +286,6 @@
           <h3>Balança</h3>
           <div class="row"><div><label for="aBal">Modelo</label><input id="aBal" placeholder="ex.: Urano UR 10000 Light"></div><div><label for="aBalMin">Peso mínimo (kg)</label><input id="aBalMin" inputmode="decimal"></div><div><label for="aBalE">Divisão (kg)</label><input id="aBalE" inputmode="decimal"></div></div>
           <p class="note" style="margin-top:4px">O app avisa quando um peso fica abaixo do mínimo da balança ou não bate com a divisão dela.</p>
-          <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="aQr" style="width:22px;min-height:22px"> Mostrar QR code com o código</label>
           <div class="acts"><button class="pri">Salvar ajustes</button></div>
         </form>
       </div>
@@ -326,7 +325,7 @@
 <dialog id="avDlg" class="wide avd"><h3 style="margin-top:0">⚠️ Atenção às validades</h3><p class="note">Use primeiro o que vence antes. Separe o que já venceu.</p><div id="avL"></div><p class="note" id="avQuem"></p><div class="acts"><button type="button" class="pri" id="avOk">Vi, vou resolver</button><button type="button" id="avVer">Abrir Validades</button></div></dialog>
 <dialog id="dlg"><h3 id="dT" style="margin-top:0"></h3><p id="dP"></p><div class="acts" id="dA"></div></dialog>
 <dialog id="qDlg" class="wide"><h3 style="margin-top:0">Quem está usando?</h3><div class="pessoas" id="qLista"></div><div id="qPin" hidden><label for="qPinIn" id="qPinL">PIN</label><input id="qPinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="acts"><button type="button" class="pri" id="qPinOk">Entrar</button><button type="button" id="qPinVolta">Voltar</button></div></div><div class="acts"><button type="button" id="qFecha">Fechar</button></div></dialog>
-<dialog id="camDlg" class="wide cam"><div class="camv"><video id="camV" playsinline muted></video><div class="mira"></div></div><p class="note" id="camMsg">Aponte para o QR code da etiqueta.</p><div class="acts"><button type="button" id="camFoto" class="sm">Tirar foto em vez disso</button><button type="button" id="camFecha">Fechar</button></div></dialog>
+<dialog id="camDlg" class="wide cam"><div class="camv"><video id="camV" playsinline muted></video><div class="mira"></div></div><p class="note" id="camMsg">Aponte para o código de barras da etiqueta.</p><div class="acts"><button type="button" id="camFoto" class="sm">Tirar foto em vez disso</button><button type="button" id="camFecha">Fechar</button></div></dialog>
 
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>

@@ -26,7 +26,7 @@ function localDe(p,cons){p=p||{};const pad=p.pad||'resfriado';cons=cons||pad;
   return LCONS[cons]||'secos'}
 const semValOk=p=>!!p&&(ehLimp(p.grupo)||p.grupo==='Embalagens');
 const localEtq=e=>localDe(S.prod[e.pid]||{grupo:e.grupo},e.cons);
-const DEFCFG={impressora:'Elgin L42 PRO FULL',balanca:'Urano UR 10000 Light',balMin:2,balE:.1,nome:'Lapolitália',cnpj:'',fone:'',end:'Passo Fundo - RS',resp:'',tam:'60x60',w:60,h:60,folha:'rolo',qr:true,perguntar:true};
+const DEFCFG={impressora:'Elgin L42 PRO FULL',balanca:'Urano UR 10000 Light',balMin:2,balE:.1,nome:'Lapolitália',cnpj:'',fone:'',end:'Passo Fundo - RS',resp:'',tam:'60x60',w:60,h:60,folha:'rolo',perguntar:true};
 const S={prod:{},etq:{},hist:[],cfg:{...DEFCFG},cons:'resfriado',filtro:'todos',editP:null,loaded:false,all:[],sel:new Set(),ori:'producao',contagens:[],cont:null,online:null};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
 const pad=n=>String(n).padStart(2,'0');
@@ -104,20 +104,20 @@ async function conectar(texto){
   catch{$('#connMsg').textContent='Não consegui falar com a planilha. Confira a internet e tente de novo.';return false}
   const mudou=lsGet(CON,null)?.u!==c.u;lsSet(CON,CONN);if(mudou){L={prod:{},etq:{},cont:{},nf:{},forn:{},cot:{},ped:{},cfg:null,t:0};lsSave()}
   $('#conn').hidden=true;toast('Aparelho conectado ao estoque da empresa.');iniciar();route();return true}
-$('#connCam').addEventListener('click',()=>abrirCamera(t=>conectar(t)));
+$('#connCam').addEventListener('click',()=>abrirCamera(t=>conectar(t),'con'));
 $('#connOk').addEventListener('click',()=>conectar($('#connLink').value));
 
 /* código de barras Code 128 (B) para leitores 1D */
 const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
 function code128(t){const v=[104];for(const ch of String(t))v.push(Math.max(0,Math.min(94,ch.charCodeAt(0)-32)));let ck=104;for(let i=1;i<v.length;i++)ck+=v[i]*i;v.push(ck%103,106);return v.map(x=>C128[x]).join('').split('').map(Number)}
-function barPlan(p){const ws=code128(p.code),mods=ws.reduce((a,b)=>a+b,0),dot=25.4/203;let mw=Math.floor(Math.min(.38,(p.w-2.5)/mods)/dot)*dot;if(mw<dot)mw=Math.min(.38,(p.w-2.5)/mods);const bw=mods*mw,x0=p.x+Math.max(0,(p.w-bw)/2)*0;const R=[];let x=x0,bar=true;for(const w of ws){if(bar)R.push([x,w*mw]);x+=w*mw;bar=!bar}return R}
+function barPlan(p){const ws=code128(p.code),mods=ws.reduce((a,b)=>a+b,0),dot=25.4/203;let mw=Math.floor(Math.min(.38,(p.w-2.5)/mods)/dot)*dot;if(mw<dot)mw=Math.min(.38,(p.w-2.5)/mods);const bw=mods*mw,x0=p.x+Math.max(0,(p.w-bw)/2);const R=[];let x=x0,bar=true;for(const w of ws){if(bar)R.push([x,w*mw]);x+=w*mw;bar=!bar}return R}
 /* ---------- layout da etiqueta (mm) ---------- */
 const cv=document.createElement('canvas').getContext('2d');
 const PT=0.3528;
 const tw=(t,fs,b)=>{cv.font=(b?'bold ':'')+'100px Arial,Helvetica,sans-serif';return cv.measureText(t).width/100*fs*PT};
 function fitLine(t,fs,b,w){let f=fs;while(f>4&&tw(t,f,b)>w)f-=.25;if(tw(t,f,b)<=w)return[t,f];let s=t;while(s.length>1&&tw(s+'…',f,b)>w)s=s.slice(0,-1);return[s+'…',f]}
 function layout(e,cfg){
-  const W=+cfg.w||60,H=+cfg.h||60,m=W<45?1.6:2.4,full=W-2*m,P=[],qrOn=cfg.qr!==false,alta=H/W>=1.2;
+  const W=+cfg.w||60,H=+cfg.h||60,m=W<45?1.6:2.4,full=W-2*m,P=[],alta=H/W>=1.2;
   const B=[];
   B.push({k:'title',t:(e.nome||'Produto').toUpperCase(),fs:11});
   B.push({k:'row',l:consN(e.cons).toUpperCase(),v:e.qtd!=null&&e.qtd!==''?fnum(e.qtd)+' '+(e.un||''):'',fs:6.2,lb:1,vb:1});
@@ -132,11 +132,16 @@ function layout(e,cfg){
   B.push({k:'hl'});
   const F=[];
   if(e.resp)F.push({t:'RESP.: '+nomeCurto(e.resp),fs:6.2,b:1});
-  if(cfg.nome)F.push({t:cfg.nome.toUpperCase(),fs:5.2,b:1});
-  if(cfg.cnpj)F.push({t:'CNPJ: '+cfg.cnpj,fs:5,b:0});
-  for(const s of String(cfg.end||'').split(/\s*\|\s*|\n/).filter(Boolean))F.push({t:s.toUpperCase(),fs:5,b:0});
-  if(cfg.fone)F.push({t:'FONE: '+cfg.fone,fs:5,b:0});
-  const BH=e.cod?6.2:0;if(BH)F.push({bar:1});
+  const end=String(cfg.end||'').split(/\s*\|\s*|\n/).filter(Boolean).map(s=>s.toUpperCase());
+  if(W>=50){ // etiqueta larga: dados da empresa em menos linhas, para sobrar espaço para o nome e a validade
+    const l1=[cfg.nome&&cfg.nome.toUpperCase(),end.length===1&&end[0]].filter(Boolean).join(' · '),l2=[cfg.cnpj&&'CNPJ: '+cfg.cnpj,cfg.fone&&'FONE: '+cfg.fone].filter(Boolean).join(' · ');
+    if(l1)F.push({t:l1,fs:5.2,b:1});if(end.length>1)for(const s of end)F.push({t:s,fs:5,b:0});if(l2)F.push({t:l2,fs:5,b:0})}
+  else{
+    if(cfg.nome)F.push({t:cfg.nome.toUpperCase(),fs:5.2,b:1});
+    if(cfg.cnpj)F.push({t:'CNPJ: '+cfg.cnpj,fs:5,b:0});
+    for(const s of end)F.push({t:s,fs:5,b:0});
+    if(cfg.fone)F.push({t:'FONE: '+cfg.fone,fs:5,b:0})}
+  const BH=e.cod?(alta?9.5:H>=50?8:6.2):0;if(BH)F.push({bar:1});
   F.push({t:'#'+(e.cod||''),fs:7.2,b:1,code:1});
   const LH=1.3,hlH=1.6;
   const hOf=b=>b.k==='hl'?hlH:b.k==='title'?b.fs*PT*LH*2:b.k==='big'?b.fs*PT*LH*1.7:b.fs*PT*LH;
@@ -163,20 +168,15 @@ function layout(e,cfg){
   }
   const fh=F.reduce((s,f)=>s+(f.bar?BH:f.fs*PT*LH),0);
   let fy=Math.max(y,H-m-fh);
-  const qs=qrOn&&e.cod?Math.min(W*.3,Math.max(0,H-m-fy-.3),fh):0;
-  const colW=full-(qs>5?qs+1.5:0);
-  for(const f of F){if(f.bar){P.push({t:'bar',x:m,y:fy+.4,w:colW,h:BH-.9,code:e.cod});fy+=BH;continue}const[t,ff]=fitLine(f.t,f.fs,f.b,colW);P.push({t:'text',x:m,y:fy+f.fs*PT*.95,fs:ff,b:f.b,s:t});fy+=f.fs*PT*LH}
-  if(qs>5)P.push({t:'qr',x:W-m-qs,y:H-m-qs,s:qs,code:e.cod});
+  for(const f of F){if(f.bar){P.push({t:'bar',x:m,y:fy+.4,w:full,h:BH-.9,code:e.cod});fy+=BH;continue}const[t,ff]=fitLine(f.t,f.fs,f.b,full);P.push({t:'text',x:f.code?W/2:m,y:fy+f.fs*PT*.95,fs:ff,b:f.b,s:t,a:f.code?'c':undefined});fy+=f.fs*PT*LH}
   return{W,H,P};
 }
-function qrMat(code){const q=qrcode(0,'M');q.addData(APPURL+'#'+code);q.make();const n=q.getModuleCount(),M=[];for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))M.push([r,c]);return{n,M}}
 function toSVG(Lo){
   let o=`<svg viewBox="0 0 ${Lo.W} ${Lo.H}" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif" role="img" aria-label="Prévia da etiqueta" style="white-space:pre"><rect width="${Lo.W}" height="${Lo.H}" fill="#fff"/>`;
   for(const p of Lo.P){
     if(p.t==='hl')o+=`<line x1="${p.x}" x2="${p.x+p.w}" y1="${p.y}" y2="${p.y}" stroke="#000" stroke-width="0.25"/>`;
     else if(p.t==='text')o+=`<text x="${p.x}" y="${p.y}" font-size="${p.fs*PT}" font-weight="${p.b?700:400}" fill="#000" text-anchor="${p.a==='c'?'middle':p.a==='r'?'end':'start'}">${esc(p.s)}</text>`;
     else if(p.t==='bar')o+=`<path fill="#000" d="${barPlan(p).map(([x,w])=>`M${x.toFixed(3)} ${p.y.toFixed(3)}h${w.toFixed(3)}v${p.h.toFixed(3)}h-${w.toFixed(3)}z`).join('')}"/>`;
-    else if(p.t==='qr'&&window.qrcode){const{n,M}=qrMat(p.code),c=p.s/n;o+=`<path fill="#000" d="${M.map(([r,cc])=>`M${(p.x+cc*c).toFixed(3)} ${(p.y+r*c).toFixed(3)}h${c.toFixed(3)}v${c.toFixed(3)}h-${c.toFixed(3)}z`).join('')}"/>`}
   }
   return o+'</svg>';
 }
@@ -185,7 +185,6 @@ function drawPDF(doc,Lo,ox,oy){
     if(p.t==='hl'){doc.setDrawColor(0);doc.setLineWidth(.25);doc.line(ox+p.x,oy+p.y,ox+p.x+p.w,oy+p.y)}
     else if(p.t==='text'){doc.setFont('helvetica',p.b?'bold':'normal');doc.setFontSize(p.fs);doc.setTextColor(0,0,0);doc.text(p.s,ox+p.x,oy+p.y,{align:p.a==='c'?'center':p.a==='r'?'right':'left'})}
     else if(p.t==='bar'){doc.setFillColor(0,0,0);for(const[x,w]of barPlan(p))doc.rect(ox+x,oy+p.y,w,p.h,'F')}
-    else if(p.t==='qr'){const{n,M}=qrMat(p.code),c=p.s/n;doc.setFillColor(0,0,0);for(const[r,cc]of M)doc.rect(ox+p.x+cc*c,oy+p.y+r*c,c+.01,c+.01,'F')}
   }
 }
 async function salvarArquivo(nome,blob){
@@ -193,7 +192,7 @@ async function salvarArquivo(nome,blob){
   if(celular&&navigator.canShare&&/pdf/.test(blob.type)){try{const f=new File([blob],nome,{type:blob.type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nome});return}}catch(err){if(err&&err.name==='AbortError')return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function baixarPDF(list){
-  if(!window.jspdf||!window.qrcode){toast('Biblioteca de PDF ainda carregando, tente de novo.');return}
+  if(!window.jspdf){toast('Biblioteca de PDF ainda carregando, tente de novo.');return}
   const cfg=S.cfg,W=+cfg.w,H=+cfg.h;const{jsPDF}=window.jspdf;let doc;
   if(cfg.folha==='a4'){doc=new jsPDF({unit:'mm',format:'a4'});const g=4,cols=Math.max(1,Math.floor((210-14+g)/(W+g))),rows=Math.max(1,Math.floor((297-14+g)/(H+g)));
     list.forEach((e,i)=>{const k=i%(cols*rows);if(i&&!k)doc.addPage();const x=7+(k%cols)*(W+g),y=7+Math.floor(k/cols)*(H+g);doc.setDrawColor(200);doc.rect(x,y,W,H);drawPDF(doc,layout(e,cfg),x,y)})}
@@ -273,15 +272,17 @@ $('#qDlg').addEventListener('close',()=>{if(S.avPend&&USER){S.avPend=false;setTi
 function talvezPerguntar(){if(!CONN||!S.loaded||!equipe().length)return;const parado=Date.now()-(lsGet('lapo-ativo',0)||0)>30*60000;if(!USER||(S.cfg.perguntar!==false&&parado))escolherPessoa();marcaAtivo()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){talvezPerguntar();setTimeout(talvezAviso,800);busca();envia()}});
 
-/* ---------- câmera ao vivo ---------- */
+/* ---------- câmera ao vivo ----------
+   etiqueta e nota: código de barras (só onde o navegador tem BarcodeDetector); QR code: só para conectar um aparelho novo */
 let camStream=null,camCb=null,fotoCb=null,det=null;
 try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch{det=null}
 let det128=null;try{if('BarcodeDetector' in window)det128=new BarcodeDetector({formats:['code_128','itf','qr_code']})}catch{det128=null}
 function pararCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
 function fecharCamera(){pararCam();const d=$('#camDlg');if(d.open)d.close()}
-let camDet=null;
+let camDet=null,camModo='lp';
 async function abrirCamera(cb,modo){
-  camCb=cb;camDet=modo==='nf'?det128:det;const d=$('#camDlg');$('#camMsg').textContent=modo==='nf'?(det128?'Aponte para o código de barras da DANFE (a folha que vem com a mercadoria).':'Este aparelho não lê código de barras pela câmera. Feche e digite a chave ou escolha a nota na lista.'):'Aponte para o QR code.';if(!d.open)d.showModal();
+  camCb=cb;camModo=modo||'lp';camDet=camModo==='con'?det:det128;const d=$('#camDlg');$('#camMsg').textContent=modo==='nf'?(det128?'Aponte para o código de barras da DANFE (a folha que vem com a mercadoria).':'Este aparelho não lê código de barras pela câmera. Feche e digite a chave ou escolha a nota na lista.'):camModo==='con'?'Aponte para o QR de conexão.':det128?'Aponte para o código de barras da etiqueta.':'Este aparelho não lê código de barras pela câmera. Feche e digite o código escrito na etiqueta (começa com LP) ou use o leitor.';if(!d.open)d.showModal();
+  $('#camFoto').hidden=camModo!=='con'&&!det128;if(camModo!=='con'&&!det128)return;
   if(!navigator.mediaDevices?.getUserMedia){$('#camMsg').textContent='Este navegador não abre a câmera ao vivo. Use "Tirar foto em vez disso".';return}
   try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
     if(!d.open){pararCam();return}
@@ -291,20 +292,21 @@ async function loopCam(){
   const v=$('#camV'),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
   while(camStream){let txt=null;
     try{if(v.readyState>=2&&v.videoWidth){if(camDet){const r=await camDet.detect(v);if(r&&r[0])txt=r[0].rawValue}
-      else if(window.jsQR){const w=Math.min(720,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;x.drawImage(v,0,0,w,h);const r=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data)txt=r.data}}}catch{}
+      else if(camModo==='con'&&window.jsQR){const w=Math.min(720,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;x.drawImage(v,0,0,w,h);const r=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data)txt=r.data}}}catch{}
     if(txt){try{navigator.vibrate&&navigator.vibrate(80)}catch{}const cb=camCb;fecharCamera();cb&&cb(txt);return}
     await new Promise(r=>setTimeout(r,160))}}
 $('#camDlg').addEventListener('close',pararCam);
 $('#camFecha').addEventListener('click',fecharCamera);
 $('#camFoto').addEventListener('click',()=>{fotoCb=camCb;fecharCamera();const i=$('#camIn');i.value='';i.click()});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button[data-cam]');if(!b)return;const id=b.dataset.cam;abrirCamera(t=>{const inp=$('#'+id);if(!inp)return;inp.value=codeOf(t);inp.form.requestSubmit()})});
+async function lerCod(file){const b=await createImageBitmap(file);try{const r=await det128.detect(b);return r&&r[0]?r[0].rawValue:null}finally{b.close()}}
 async function lerQR(file){
   if(!window.jsQR)throw new Error('leitor ainda carregando');
   const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('imagem inválida'));im.src=url});
   for(const max of[1000,1600,700]){const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);const r=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});if(r&&r.data)return r.data}
   return null}finally{URL.revokeObjectURL(url)}}
-$('#camIn').addEventListener('change',async()=>{const f=$('#camIn').files[0];if(!f||!fotoCb)return;toast('Lendo o QR code…');
-  try{const t=await lerQR(f);if(!t){toast('Não achei o QR code na foto. Tente mais perto e com luz.');return}const cb=fotoCb;fotoCb=null;cb(t)}catch(err){toast('Não consegui ler a foto: '+(err&&err.message||'erro'))}});
+$('#camIn').addEventListener('change',async()=>{const f=$('#camIn').files[0];if(!f||!fotoCb)return;const con=camModo==='con';toast('Lendo a foto…');
+  try{const t=await(con?lerQR(f):lerCod(f));if(!t){toast(`Não achei o ${con?'QR de conexão':'código de barras'} na foto. Tente mais perto e com luz.`);return}const cb=fotoCb;fotoCb=null;cb(t)}catch(err){toast('Não consegui ler a foto: '+(err&&err.message||'erro'))}});
 
 /* ---------- tela Etiquetar ---------- */
 const GICO={'Pré Preparo':'👩‍🍳','Material de Limpeza':'🧽','Produtos de limpeza':'🧽','Grãos':'🌾','Carne de Gado':'🥩','Carnes bovinas':'🥩','Carne de Porco':'🥓','Carnes suínas':'🥓','Suínos':'🥓','Carne de Frango':'🍗','Carnes de frango':'🍗','Frango':'🍗','Carne de Peixe':'🐟','Carnes de peixe':'🐟','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes pré-cozidos':'🥦','Legumes congelados':'🥦','Conservas':'🥫','Insumos':'🌾','Insumos secos':'🌾','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
@@ -632,7 +634,7 @@ $('#fP').addEventListener('submit',async ev=>{ev.preventDefault();const nome=$('
 
 /* ---------- Ajustes ---------- */
 const eqRow=p=>`<div class="eq"><select aria-label="Figura">${ICOS.map(x=>`<option value="${x}"${x===(p.ico||'')?' selected':''}>${x||'Aa'}</option>`).join('')}</select><input placeholder="Nome" value="${esc(p.n||'')}" aria-label="Nome"><input placeholder="PIN (opcional)" inputmode="numeric" maxlength="4" value="${esc(p.pin||'')}" aria-label="PIN"><label class="eqg"><input type="checkbox" data-g${p.g?' checked':''}> Gestor</label><button type="button" class="sm" data-rm>Remover</button></div>`;
-function fillA(){const c=S.cfg;$('#aSt').value=c.status||'';$('#aImp').value=c.impressora||'';$('#aBal').value=c.balanca||'';$('#aBalMin').value=c.balMin!=null?fnum(c.balMin):'';$('#aBalE').value=c.balE!=null?fnum(c.balE):'';$('#aNome').value=c.nome||'';$('#aCnpj').value=c.cnpj||'';$('#aFone').value=c.fone||'';$('#aEnd').value=c.end||'';$('#aTam').value=[...$('#aTam').options].some(o=>o.value===c.tam)?c.tam:'custom';$('#aW').value=c.w;$('#aH').value=c.h;$('#aFol').value=c.folha||'rolo';$('#aQr').checked=c.qr!==false;$('#aPerg').checked=c.perguntar!==false;$('#aCus').style.display=$('#aTam').value==='custom'?'':'none';
+function fillA(){const c=S.cfg;$('#aSt').value=c.status||'';$('#aImp').value=c.impressora||'';$('#aBal').value=c.balanca||'';$('#aBalMin').value=c.balMin!=null?fnum(c.balMin):'';$('#aBalE').value=c.balE!=null?fnum(c.balE):'';$('#aNome').value=c.nome||'';$('#aCnpj').value=c.cnpj||'';$('#aFone').value=c.fone||'';$('#aEnd').value=c.end||'';$('#aTam').value=[...$('#aTam').options].some(o=>o.value===c.tam)?c.tam:'custom';$('#aW').value=c.w;$('#aH').value=c.h;$('#aFol').value=c.folha||'rolo';$('#aPerg').checked=c.perguntar!==false;$('#aCus').style.display=$('#aTam').value==='custom'?'':'none';
   const eq=equipe();$('#aEq').innerHTML=(eq.length?eq:[{n:'',pin:''}]).map(eqRow).join('')}
 $('#fA').addEventListener('input',()=>{S.aSujo=true});
 $('#aEqAdd').addEventListener('click',()=>{S.aSujo=true;$('#aEq').insertAdjacentHTML('beforeend',eqRow({}));$('#aEq').lastElementChild.querySelector('input').focus()});
@@ -641,14 +643,14 @@ $('#aTam').addEventListener('change',()=>{const v=$('#aTam').value;$('#aCus').st
 $('#fA').addEventListener('submit',async ev=>{ev.preventDefault();const w=Math.max(20,Math.min(200,+$('#aW').value||60)),h=Math.max(15,Math.min(250,+$('#aH').value||40));
   const eq=[...$('#aEq').querySelectorAll('.eq')].map(r=>{const[a,b]=r.querySelectorAll('input'),ic=r.querySelector('select').value;const o={n:a.value.trim(),pin:b.value.replace(/\D/g,'').slice(0,4)};if(ic)o.ico=ic;if(r.querySelector('input[data-g]').checked)o.g=true;return o}).filter(p=>p.n);
   if(eq.some(p=>p.g)&&!eq.some(p=>p.g&&p.n===USER)){toast(USER?'Marque você também ('+USER+') como gestor, senão você perde o acesso aos Ajustes.':'Toque em "Quem está usando?" e escolha seu nome antes de marcar gestores.');return}
-  const c={...S.cfg,impressora:$('#aImp').value.trim(),balanca:$('#aBal').value.trim(),balMin:num($('#aBalMin').value),balE:num($('#aBalE').value),status:$('#aSt').value.trim(),nome:$('#aNome').value.trim(),cnpj:$('#aCnpj').value.trim(),fone:$('#aFone').value.trim(),end:$('#aEnd').value.trim(),equipe:eq,resp:eq.map(p=>p.n).join(', '),perguntar:$('#aPerg').checked,tam:$('#aTam').value,w,h,folha:$('#aFol').value,qr:$('#aQr').checked};
+  const c={...S.cfg,impressora:$('#aImp').value.trim(),balanca:$('#aBal').value.trim(),balMin:num($('#aBalMin').value),balE:num($('#aBalE').value),status:$('#aSt').value.trim(),nome:$('#aNome').value.trim(),cnpj:$('#aCnpj').value.trim(),fone:$('#aFone').value.trim(),end:$('#aEnd').value.trim(),equipe:eq,resp:eq.map(p=>p.n).join(', '),perguntar:$('#aPerg').checked,tam:$('#aTam').value,w,h,folha:$('#aFol').value,qr:false};
   S.aSujo=false;await put('config','geral',c);const semPin=eq.filter(p=>p.g&&!p.pin).map(p=>p.n);toast((eq.length?'Ajustes salvos. Equipe: '+eq.map(p=>p.n).join(', ')+'.':'Ajustes salvos.')+(semPin.length?' Atenção: coloque PIN no gestor '+semPin.join(', ')+'.':''));aplicaPerfil()});
 $('#aConMostra').addEventListener('click',()=>{const box=$('#aConQr');box.hidden=!box.hidden;if(box.hidden)return;const q=qrcode(0,'L');q.addData(linkConexao());q.make();$('#aConImg').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})});
 $('#aConCopia').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(linkConexao());toast('Link copiado. Envie só para quem pode usar o estoque.')}catch{toast('Não consegui copiar neste aparelho.')}});
 $('#aSai').addEventListener('click',async()=>{const n=fila.length;const i=await ask('Desconectar este aparelho?',n?`Atenção: ${n} registro(s) ainda não foram enviados e serão perdidos.`:'Os dados continuam na planilha. Para usar de novo, será preciso ler o QR de conexão.',['Desconectar','Cancelar']);if(i!==0)return;
   for(const k of[CON,LS,FILA,CK])try{localStorage.removeItem(k)}catch{}location.hash='';location.reload()});
 
-/* ---------- link do QR da etiqueta ---------- */
+/* ---------- link com o código da etiqueta (#LP…) ---------- */
 async function abrirCodigo(cod){
   const e=S.etq[cod];
   if(!e){const o=S.all.find(x=>x.cod===cod);toast(o?`${o.nome}: já teve baixa (${stInfo(o.status)[1].toLowerCase()}).`:'Etiqueta não encontrada.');return}

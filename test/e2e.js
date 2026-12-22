@@ -88,11 +88,11 @@ async function novo(browser) {
   console.log('A depois de voltar:', await A.textContent('#sync'));
   sh = await (await fetch('http://localhost:8080/__sheets')).json();
   console.log('descartados na planilha:', sh.etiquetas.filter(r => r[6] === 'descartado').length);
-  // QR do label link: abrir #LPcode
+  // link com o código da etiqueta: abrir #LPcode
   const cod2 = await A.$eval('#vList .item .d', x => x.textContent.match(/LP[A-Z0-9]{6}/)[0]);
   await A.goto('http://localhost:8080/#' + cod2); await sleep(600);
-  console.log('dialogo pelo link do QR:', await A.textContent('#dT'), await A.isVisible('#dlg'));
-  await A.screenshot({ path: '/tmp/s3-qr.png' });
+  console.log('dialogo pelo link da etiqueta:', await A.textContent('#dT'), await A.isVisible('#dlg'));
+  await A.screenshot({ path: '/tmp/s3-link.png' });
   await A.click('#dA button:has-text("Fechar")');
   // telas
   for (const v of ['estoque', 'contagem', 'ajustes']) { await A.goto('http://localhost:8080/#' + v); await sleep(200); await A.screenshot({ path: `/tmp/s-${v}.png`, fullPage: true }); }
