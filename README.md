@@ -8,7 +8,7 @@ Acesso: um link/QR de conexão da empresa liga cada aparelho uma vez. Para corta
 
 ## Os 5 estoques (locais)
 
-Sala Insumos secos, câmara fria de resfriamento, câmara fria de congelamento, Sala Embalagens e Sala Material de Limpeza. O app descobre o
+Sala Insumos secos, Câmara Fria de Resfriamento, Câmara Fria de Congelamento, Sala Embalagens e Sala Material de Limpeza. O app descobre o
 local sozinho: grupo "Material de Limpeza" ou "Embalagens" vai para a sala do mesmo nome; o resto vai pela conservação da
 etiqueta (congelado, resfriado/descongelando, ambiente). Nada é gravado na etiqueta, então o que já estava no estoque também
 aparece no local certo. Para um produto que fica em outro lugar, use **Produtos > Onde fica guardado**.

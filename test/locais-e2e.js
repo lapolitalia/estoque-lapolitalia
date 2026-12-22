@@ -36,9 +36,9 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.click('#qLista button:has-text("Ana")'); await sleep(400);
   // etiquetar: o local acompanha a conservação
   await A.click('#eOri button[data-o="recebimento"]'); await A.fill('#pkQ', 'Frango'); await sleep(300); await A.click('#pkL button:has-text("Frango")'); await sleep(300);
-  ok((await A.textContent('#eLocal')).includes('resfriamento'), 'frango resfriado: câmara de resfriamento');
+  ok((await A.textContent('#eLocal')).includes('Resfriamento'), 'frango resfriado: câmara de resfriamento');
   await A.click('#eCons button:has-text("Congelado")'); await sleep(300);
-  ok((await A.textContent('#eLocal')).includes('congelamento'), 'frango congelado: câmara de congelamento');
+  ok((await A.textContent('#eLocal')).includes('Congelamento'), 'frango congelado: câmara de congelamento');
   await A.screenshot({ path: OUT + '/local-1-etiquetar.png' });
   // dar baixa (equipe)
   await ir('validades');
@@ -50,7 +50,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.selectOption('#cEsc', 'l:cong'); await A.click('#fC button.pri'); await sleep(300);
   ok((await A.textContent('#cBox .tile b')) === '2', 'contagem do congelamento espera 2');
   await A.fill('#cScan', 'LPAAAAA3'); await A.press('#cScan', 'Enter'); await sleep(200);
-  ok((await A.textContent('#toast')).includes('o lugar é Câmara fria de resfriamento'), 'contagem avisa o lugar certo do item');
+  ok((await A.textContent('#toast')).includes('o lugar é Câmara Fria de Resfriamento'), 'contagem avisa o lugar certo do item');
   await A.screenshot({ path: OUT + '/local-3-contagem.png' });
   await A.click('#cCan'); await A.click('#dA button:has-text("Cancelar contagem")'); await sleep(300);
   // estoque (gestor)
@@ -63,10 +63,10 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.locator('#v-estoque').screenshot({ path: OUT + '/local-fotos.png', style: '#toast{display:none!important}' });
   await A.setViewportSize({ width: 390, height: 844 }); await sleep(200); await A.locator('#v-estoque').screenshot({ path: OUT + '/local-fotos-celular.png', style: '#toast{display:none!important}' }); await A.setViewportSize({ width: 1180, height: 820 });
   const fr = await A.textContent('#sTab tr:has-text("Frango")');
-  ok(/resfriamento: 3 kg/.test(fr) && /congelamento: 8 kg/.test(fr) && /11 kg/.test(fr), 'frango aparece nos dois locais, total 11 kg');
+  ok(/Resfriamento: 3 kg/.test(fr) && /Congelamento: 8 kg/.test(fr) && /11 kg/.test(fr), 'frango aparece nos dois locais, total 11 kg');
   await A.screenshot({ path: OUT + '/local-4-estoque.png' });
   await A.click('#sLoc button[data-l="cong"]'); await sleep(200);
-  ok(await A.locator('#sTab tbody tr').count() === 3, 'filtro congelamento: 3 produtos');
+  ok(await A.locator('#sTab tbody tr').count() === 3, 'filtro Congelamento: 3 produtos');
   ok(/8 kg/.test(await A.textContent('#sTab tr:has-text("Frango") td:nth-child(6)')), 'quantidade aqui: 8 kg');
   await A.click('#sLoc button[data-l="resf"]'); await sleep(200);
   ok(/Sem estoque/.test(await A.textContent('#sTab tr:has-text("muçarela")')), 'produto sem estoque aparece no local de costume');
@@ -80,9 +80,9 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.click('#sTipo button[data-t="man"]'); await sleep(200);
   ok(await A.locator('#sTab tbody tr').count() === 2 && /0 etiquetas/.test(await A.textContent('#sLoc button[data-l=""]')), 'só manipulados, com os locais contando só eles');
   await A.click('#sLoc button[data-l="cong"]'); await sleep(200);
-  ok(await A.locator('#sTab tbody tr').count() === 1 && /Lasanha/.test(await A.textContent('#sTab')), 'manipulados + congelamento: só a lasanha');
+  ok(await A.locator('#sTab tbody tr').count() === 1 && /Lasanha/.test(await A.textContent('#sTab')), 'manipulados + Congelamento: só a lasanha');
   await A.click('#sTipo button[data-t="ins"]'); await sleep(200);
-  ok(await A.locator('#sTab tbody tr').count() === 2 && !/Lasanha/.test(await A.textContent('#sTab')), 'insumos + congelamento: frango e ervilha');
+  ok(await A.locator('#sTab tbody tr').count() === 2 && !/Lasanha/.test(await A.textContent('#sTab')), 'insumos + Congelamento: frango e ervilha');
   await A.click('#sTipo button[data-t=""]'); await A.click('#sLoc button[data-l=""]');
   // um grupo só, junto com local, tipo e busca
   const G = g => A.locator(`#sGrp button[data-g="${g}"]`), nT = () => A.locator('#sTab tbody tr').count();
@@ -98,11 +98,11 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.fill('#sBusca', ''); await G('Carne de Frango').click(); await sleep(200); ok(await nT() === 8, 'tocar de novo no grupo volta a mostrar todos');
   // cadastro: mudar o local e não perder a ligação com a nota
   await ir('produtos');
-  await A.click('#pTab button[data-ed="L2"]'); ok((await A.textContent('#pLoc option:first-child')).includes('resfriamento'), 'cadastro mostra o local automático');
+  await A.click('#pTab button[data-ed="L2"]'); ok((await A.textContent('#pLoc option:first-child')).includes('Resfriamento'), 'cadastro mostra o local automático');
   await A.selectOption('#pLoc', 'cong'); await A.click('#fP .acts button.pri'); await sleep(1200);
   const sh = await (await fetch('http://localhost:8080/__sheets')).json(), l2 = JSON.parse(sh.produtos.find(r => r[0] === 'L2')[3]);
   ok(l2.loc === 'cong', 'local escolhido fica salvo'); ok((l2.nfMap || []).length === 1, 'editar o produto mantém a ligação com a nota fiscal');
-  await ir('estoque'); ok(/congelamento: 11 kg/.test(await A.textContent('#sTab tr:has-text("Frango")')), 'local escolhido vale para a conservação padrão');
+  await ir('estoque'); ok(/Congelamento: 11 kg/.test(await A.textContent('#sTab tr:has-text("Frango")')), 'local escolhido vale para a conservação padrão');
   await A.setViewportSize({ width: 390, height: 844 }); await sleep(300);
   ok(await A.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'cabe na tela do celular');
   await A.screenshot({ path: OUT + '/local-5-celular.png' });
