@@ -9,12 +9,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Página que o fornecedor abre pelo link da cotação. Não precisa de login: o link já identifica a cotação e o fornecedor. */
-:root{--bg:#f4f2ee;--card:#fff;--ink:#1b1916;--mut:#6b645a;--line:#e2ddd4;--red:#c4161c;--ok:#2f6a3a}
+:root{--bg:#f4f2ee;--card:#fff;--ink:#1b1916;--mut:#6b645a;--line:#e2ddd4;--red:#8c1517;--ok:#2f6a3a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,Arial,sans-serif}
 header{background:var(--red);color:#fff;padding:18px 18px 14px}
 header h1{font:700 27px "Barlow Condensed",Arial Narrow,sans-serif;margin:0}
-header div{opacity:.92;font-size:15px}
+header div{opacity:.92;font-size:15px}header .logo{height:52px;width:auto;display:block;margin:0 0 8px}
 main{padding:14px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
 .mut{color:var(--mut);font-size:15px}
@@ -36,7 +36,7 @@ button:disabled{opacity:.6}
 </style>
 </head>
 <body>
-<header><h1 id="tit">Cotação</h1><div id="sub">Carregando…</div></header>
+<header><img src="logo.png" alt="Lapolitália" class="logo"><h1 id="tit">Cotação</h1><div id="sub">Carregando…</div></header>
 <main id="m"><div class="card mut">Carregando a lista de itens…</div></main>
 <script>
 'use strict';

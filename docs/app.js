@@ -749,7 +749,7 @@ function ultPago(){const m={};for(const e of S.all||[])if(e.origem==='recebiment
 function cqServidorOk(){return !L.srv||L.srv.cot!==false}
 function renderCot(){
   if(!$('#v-cotacoes').classList.contains('on'))return;
-  const gr=cqGrupo(CQ.aba);for(const b of document.querySelectorAll('#cqAbas button'))b.classList.toggle('on',b.dataset.a===gr);
+  const gr=cqGrupo(CQ.aba);for(const b of document.querySelectorAll('#cqAbas button'))b.classList.toggle('on',b.dataset.a===gr);for(const a of document.querySelectorAll('nav a[data-cq]'))a.classList.toggle('on',a.dataset.cq===gr);
   $('#cqCad').hidden=gr!=='cad';for(const b of document.querySelectorAll('#cqCad button'))b.classList.toggle('on',b.dataset.a===CQ.aba);
   for(const x of['painel','comparar','rodada','lancar','notas','pedido','fornecedores','pedidos'])$('#cq-'+x).hidden=cqGrupo(x)!==gr||(gr==='cad'&&x!==CQ.aba);
   $('#cqAviso').hidden=cqServidorOk();
@@ -1185,7 +1185,8 @@ function route(){
   if(/^#conectar=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname)}catch{}if(CONN)toast('Este aparelho já está conectado.');else{mostraConn();conectar(h)}return}
   const hm=location.hash.slice(1).toUpperCase().match(/^LP[A-Z0-9]{6}$/);let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'etiquetar';if(GVIEWS.includes(v)&&!ehGestor()){v='etiquetar';try{history.replaceState(null,'','#etiquetar')}catch{}}
   if(hm){S.pend=hm[0];v=S.cont?'contagem':'validades';try{history.replaceState(null,'','#'+v)}catch{}setTimeout(checaPend,0)}
-  for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+v);if(v!=='ajustes'&&S.aSujo){S.aSujo=false;$('#fA').requestSubmit()}if(v==='ajustes'&&!S.aSujo)fillA();if(v==='cotacoes'){renderCot();if(CQ.aba==='lancar')renderCqLancarTopo();if(CQ.aba==='notas')renderCqNotas();if(CONN&&Date.now()-lsGet('lapo-nf-busca',0)>6*36e5)cqNBuscar(true)}}
+  for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+v&&(!a.dataset.cq||a.dataset.cq===cqGrupo(CQ.aba)));if(v!=='ajustes'&&S.aSujo){S.aSujo=false;$('#fA').requestSubmit()}if(v==='ajustes'&&!S.aSujo)fillA();if(v==='cotacoes'){renderCot();if(CQ.aba==='lancar')renderCqLancarTopo();if(CQ.aba==='notas')renderCqNotas();if(CONN&&Date.now()-lsGet('lapo-nf-busca',0)>6*36e5)cqNBuscar(true)}}
+$('#nav').addEventListener('click',ev=>{const a=ev.target.closest('a[data-cq]');if(!a)return;let x=a.dataset.cq;if(x==='cad')x=lsGet('lapo-cq-cad','fornecedores');CQ.aba=x;lsSet('lapo-cq-aba',x);if(location.hash==='#cotacoes'){ev.preventDefault();route()}});
 addEventListener('hashchange',route);
 function render(){setTimeout(checaPend,0);aplicaPerfil();if(USER)$('#quem').innerHTML=avatar(pessoa(USER),'mini')+' '+esc(nomeCurto(USER));$('#emp').textContent=S.cfg.nome||'';renderEtq();renderVal();renderEst();renderCot();renderConfAlerta();renderAltaAlerta();renderProd();if(!document.activeElement||!document.activeElement.closest('#cBox'))renderCont();setSync();if(location.hash==='#ajustes'&&!S.aSujo&&!document.activeElement?.closest('#fA'))fillA()}
 
