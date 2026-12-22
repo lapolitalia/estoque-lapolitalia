@@ -248,3 +248,11 @@ body.equipe nav .ng.g{display:none!important}
 .loc.vazio{font-weight:400;border-style:dashed;background:none}
 .elocal{margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:16px}
 .slocs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:18px}
+/* cotação automática */
+.caut summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px}
+.caut h4{margin:14px 0 6px}
+.cachs{display:flex;flex-wrap:wrap;gap:8px}
+.cach{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 10px;background:var(--bg)}
+.cach input.caq{width:72px;padding:6px 8px;margin:0;text-align:right}
+.cach small{color:var(--mut)}
+.cachs button small{color:var(--mut);font-weight:400}

@@ -85,7 +85,7 @@ async function busca(){
     if(!desde)for(const o of fila)aplica(o.col,o.id,o.del?null:o.obj);
     L.t=j.t;podar();lsSave();S.online=true;
     if(!S.loaded){S.loaded=true;$('#banner').textContent='';setTimeout(talvezAviso,800);setTimeout(()=>{if(CONN&&Date.now()-lsGet('lapo-nf-busca',0)>3*36e5)cqNBuscar(true)},2500)}
-    localDerive()}
+    localDerive();setTimeout(()=>caChecar().catch(()=>{}),2000)}
   catch(e){S.online=false;if(!S.loaded)$('#banner').textContent='Sem conexão com a planilha agora. Confira a internet; o app tenta de novo sozinho.'}
   finally{buscando=false;setSync()}}
 function setSync(){const n=fila.length;$('#sync').textContent=S.online===false?(n?`● sem internet · ${n} para enviar`:'● sem internet'):enviando||n?`● enviando ${n}…`:S.online?'● conectado':'';
@@ -884,7 +884,8 @@ function renderPainel(){const box=$('#pnBox');if(!box)return;if(document.activeE
   /* precisa de você */
   const pend=[];const abertas=rdList().filter(r=>r.status!=='fechada');
   for(const r of abertas){const fs=r.forns||[],nE=fs.filter(f=>!f.env&&!rdResp(r,f.fid)).length,nR=fs.filter(f=>rdResp(r,f.fid)).length,nW=fs.filter(f=>f.env&&!rdResp(r,f.fid)).length;
-    if(nE)pend.push(['tom',`Cotação de ${fd(r.data)}: ${nE} fornecedor${nE>1?'es':''} ainda sem o link`,'rd:'+r.id,'Enviar']);
+    if(r.auto&&nE===fs.length)pend.push(['tom',`🗓️ Cotação automática de ${fd(r.data)} pronta: revise os ${(r.itens||[]).length} produtos e envie`,'rd:'+r.id,'Revisar']);
+    else if(nE)pend.push(['tom',`Cotação de ${fd(r.data)}: ${nE} fornecedor${nE>1?'es':''} ainda sem o link`,'rd:'+r.id,'Enviar']);
     else if(!rdAberta(r)||(nR&&!nW))pend.push(['ok',`Cotação de ${fd(r.data)}: ${nR} de ${fs.length} responderam. Pronta para fechar o pedido`,'rd:'+r.id,'Abrir']);
     else if(nW)pend.push(['',`Cotação de ${fd(r.data)}: esperando ${nW} fornecedor${nW>1?'es':''} responder (até ${fd(r.prazo)})`,'rd:'+r.id,'Abrir'])}
   const cp=confPend();if(cp.length)pend.push(['late',`${cp.length} nota${cp.length>1?'s':''} diferente${cp.length>1?'s':''} do pedido`,'ped','Conferir']);
@@ -1030,13 +1031,44 @@ function rdLink(r,f){return CONN?APPURL+'cotacao.html#s='+b64e(CONN.u)+'&r='+enc
 function rdFimDia(ms){const d=new Date(ms);d.setHours(23,59,0,0);return d.getTime()}
 function rdItem(p,q){const em=(p.un||'un');return{pid:p.id,nome:p.nome,emb:em,f:1,q:q>0?q:null}}
 function rdSugestoes(){return saldos().filter(r=>r.min>0&&r.q<r.min).map(r=>rdItem(r.p,sugestao(r)))}
+/* --- cotação automática: abre sozinha no dia da semana escolhido, como rascunho para revisar --- */
+const DIAS_S=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const caCfg=()=>({on:false,dia:5,lista:[],pula:[],...(S.cfg.cqAuto||{})});
+const isoD=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+/* dia marcado desta semana (semana começa na segunda) */
+function caDiaSemana(t,dia){const d=new Date(t);d.setHours(6,0,0,0);const seg=(d.getDay()+6)%7;d.setDate(d.getDate()-seg+((dia+6)%7));return d.getTime()}
+function caProxima(){const c=caCfg(),now=Date.now();let t=caDiaSemana(now,c.dia);const feita=k=>c.pula.includes(k)||rdList().some(r=>r.auto===k);
+  if(rdFimDia(t)<now&&feita(isoD(t))||feita(isoD(t)))t+=7*864e5;for(let i=0;i<10&&c.pula.includes(isoD(t));i++)t+=7*864e5;return t}
+function caItens(){const c=caCfg(),its=[],tem=new Set();for(const x of c.lista){const p=S.prod[x.pid];if(!p||tem.has(p.id))continue;tem.add(p.id);its.push(rdItem(p,x.q))}
+  for(const it of rdSugestoes())if(!tem.has(it.pid)){tem.add(it.pid);its.push(it)}return its}
+async function caAbre(k,manual){const its=caItens();if(!its.length){if(manual)toast('A lista está vazia. Inclua produtos na lista fixa.');return null}
+  const r=rdMonta(its,{auto:k});r.id='RA'+k.replace(/-/g,'');await rdSalva(r);return r}
+let caUlt=0;
+async function caChecar(){if(Date.now()-caUlt<36e5||!CONN||!ehGestor())return;caUlt=Date.now();const c=caCfg();if(!c.on)return;const now=Date.now(),t=caDiaSemana(now,c.dia),k=isoD(t);
+  if(now<t||c.pula.includes(k)||rdList().some(r=>r.auto===k))return;const r=await caAbre(k);if(r)toast('🗓️ A cotação de '+DIAS_S[c.dia]+' foi aberta. Revise e envie para os fornecedores.')}
+/* sugestão da lista fixa: o que aparece nas notas em 3 ou mais das últimas 8 semanas, com a média por semana */
+function caSugestao(){const lim=Date.now()-56*864e5,m={};for(const c of nfCompras()){if(c.data<lim)continue;const o=m[c.pid]??={sem:new Set(),q:0};o.sem.add(Math.floor((c.data-lim)/(7*864e5)));o.q+=c.q}
+  const na=new Set(caCfg().lista.map(x=>x.pid));return Object.entries(m).filter(([pid,o])=>o.sem.size>=3&&!na.has(pid)&&S.prod[pid]).map(([pid,o])=>({pid,q:Math.round(o.q/8*10)/10,n:o.sem.size})).sort((a,b)=>b.n-a.n||S.prod[a.pid].nome.localeCompare(S.prod[b.pid].nome,'pt'))}
+async function caSalva(fn){const c=caCfg();fn(c);await put('config','geral',{...(L.cfg||{}),cqAuto:c})}
+function caHtml(){const c=caCfg(),sg=caSugestao(),prox=caProxima(),k=isoD(prox),hoje=isoD(Date.now());
+  const lis=c.lista.filter(x=>S.prod[x.pid]).map(x=>{const p=S.prod[x.pid];return`<span class="cach"><b>${esc(p.nome)}</b><input class="caq" data-caq="${esc(p.id)}" inputmode="decimal" value="${x.q!=null?esc(fnum(x.q)):''}" placeholder="qtd" aria-label="Quantidade de ${esc(p.nome)}"><small>${esc(p.un||'')}</small><button type="button" class="sm" data-carm="${esc(p.id)}" aria-label="Tirar ${esc(p.nome)}">✕</button></span>`}).join('');
+  return`<details class="card caut"${c.on?'':' open'}><summary><b>🗓️ Cotação automática</b> ${c.on?`<span class="pill p-ok">toda ${DIAS_S[c.dia]}</span> <span class="note">próxima: ${DIAS_S[new Date(prox).getDay()]} ${fd(prox)}</span>`:'<span class="pill">desligada</span>'}</summary>
+    <p class="note">No dia marcado, o app já abre a cotação com a lista fixa e com o que estiver abaixo do mínimo. Um gestor revisa e envia. Nada é enviado nem comprado sozinho.</p>
+    <div class="row"><div><label class="fvok"><input type="checkbox" id="caOn" ${c.on?'checked':''}> Abrir a cotação sozinha toda semana</label></div><div><label for="caDia">Dia</label><select id="caDia">${DIAS_S.map((d,i)=>`<option value="${i}"${i===c.dia?' selected':''}>${d}</option>`).join('')}</select></div></div>
+    ${c.on?`<div class="acts"><button type="button" class="sm" id="caAgora">Abrir agora a desta semana</button><button type="button" class="sm" id="caPula">Pular ${DIAS_S[new Date(prox).getDay()]} ${fd(prox)} (feriado)</button>${c.pula.length?`<span class="note">Puladas: ${c.pula.slice(-3).map(x=>x.split('-').reverse().slice(0,2).join('/')).join(', ')}</span>`:''}</div>`:''}
+    <h4>Lista fixa (o que vocês compram toda semana)</h4>
+    ${lis?`<div class="cachs">${lis}</div>`:'<p class="note">Ainda vazia.</p>'}
+    <div class="row rdadd"><div><input id="caAdd" list="insL" placeholder="🔎 Incluir produto na lista fixa"></div><div style="flex:none"><button type="button" id="caAddB">Incluir</button></div></div>
+    ${sg.length?`<h4>Sugestão pelas notas fiscais <span class="note">(comprados em 3 ou mais das últimas 8 semanas)</span></h4><div class="cachs">${sg.slice(0,30).map(x=>`<button type="button" class="sm" data-casg="${esc(x.pid)}" data-q="${x.q}">+ ${esc(S.prod[x.pid].nome)} <small>≈ ${esc(fnum(x.q))} ${esc(S.prod[x.pid].un||'')}/semana</small></button>`).join('')}</div><div class="acts"><button type="button" class="sm" id="caSgTodos">Incluir todas as ${Math.min(sg.length,30)} sugestões</button></div>`:''}
+  </details>`}
 async function rdSalva(r){r.nItens=(r.itens||[]).length;r.nForn=(r.forns||[]).length;r.mov=Date.now();await put('rodadas',r.id,r)}
 const rdCur=()=>CQ.rd&&L.rod?.[CQ.rd]?structuredClone(L.rod[CQ.rd]):null;
 function rdAbre(id){CQ.rd=id||'';lsSet('lapo-cq-rd',CQ.rd);renderCqRodada(true)}
-async function rdNova(){const now=Date.now(),its=rdSugestoes(),pa=precosAtuais();
+function rdMonta(its,extra){const now=Date.now(),pa=precosAtuais();
   const cont={};for(const it of its)for(const x of pa[it.pid]||[])cont[x.fid]=(cont[x.fid]||0)+1;
-  const fs=Object.keys(cont).filter(f=>L.forn?.[f]&&!L.forn[f].fora).sort((a,b)=>cont[b]-cont[a]).slice(0,3);
-  const r={id:'R'+uid()+uid(),data:now,prazo:rdFimDia(now+2*864e5),status:'aberta',por:USER,itens:its,forns:fs.map(fid=>({fid,nome:fornNome(fid),tok:rdTok()})),esc:{},man:{},obsForn:''};
+  const fs=Object.keys(cont).filter(f=>L.forn?.[f]&&!L.forn[f].fora).sort((a,b)=>cont[b]-cont[a]).slice(0,extra?5:3);
+  return{id:'R'+uid()+uid(),data:now,prazo:rdFimDia(now+2*864e5),status:'aberta',por:USER,itens:its,forns:fs.map(fid=>({fid,nome:fornNome(fid),tok:rdTok()})),esc:{},man:{},obsForn:'',...(extra||{})}}
+async function rdNova(){const its=rdSugestoes(),r=rdMonta(its);
   await rdSalva(r);rdAbre(r.id);toast(its.length?`Cotação criada com ${its.length} produto${its.length>1?'s':''} abaixo do mínimo.`:'Cotação criada. Inclua os produtos que quer cotar.')}
 function rdTexto(r,f){const emp=S.cfg.nome||'Lapolitália',fo=L.forn?.[f.fid]||{};
   return`Olá${fo.contato?', '+fo.contato:''}! Aqui é da ${emp}. Pode me passar o preço destes itens?\n\nÉ só abrir o link e preencher (não precisa de senha):\n${rdLink(r,f)}\n\n${(r.itens||[]).map(i=>`• ${i.nome}: ${fnum(i.q)||'?'} ${i.emb}`).join('\n')}\n\n${r.prazo?'Responder até '+fd(r.prazo)+'. ':''}Obrigado!${USER?'\n'+USER:''}`}
@@ -1054,9 +1086,9 @@ function renderCqRodada(forca){const box=$('#cqRd');if(!box)return;if(!forca&&((
   const r=rdCur();
   if(!r){const rs=rdList();
     box.innerHTML=`<p class="note" style="margin-top:0">Monte a lista do que quer comprar, mande um link para cada fornecedor pelo WhatsApp e os preços chegam sozinhos aqui, lado a lado. Depois é só fechar o pedido com o mais barato.</p>
-      <div class="acts" style="margin:0 0 14px"><button type="button" class="pri" id="rdNova">+ Nova cotação</button></div>
+      <div class="acts" style="margin:0 0 14px"><button type="button" class="pri" id="rdNova">+ Nova cotação</button></div>${ehGestor()?caHtml():''}
       ${rs.length?`<table class="stack"><thead><tr><th>Data</th><th>Situação</th><th class="num">Itens</th><th>Respostas</th><th></th></tr></thead><tbody>${rs.slice(0,40).map(x=>{const n=(x.forns||[]).filter(f=>rdResp(x,f.fid)).length;
-        return`<tr><td><b>${fd(x.data)}</b><br><span class="note">${esc(x.por||'')}</span></td><td><span class="pill ${x.status==='fechada'?'p-ok':rdAberta(x)?'p-tom':'p-late'}">${x.status==='fechada'?'Pedido fechado':rdAberta(x)?'Aberta até '+fd(x.prazo):'Prazo encerrado'}</span></td><td class="num">${(x.itens||[]).length}</td><td>${n} de ${(x.forns||[]).length} fornecedores</td><td><button type="button" class="sm" data-rdab="${esc(x.id)}">Abrir</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nenhuma cotação ainda.</div>'}`;
+        return`<tr><td><b>${fd(x.data)}</b><br><span class="note">${esc(x.por||'')}</span></td><td><span class="pill ${x.status==='fechada'?'p-ok':rdAberta(x)?'p-tom':'p-late'}">${x.status==='fechada'?'Pedido fechado':rdAberta(x)?'Aberta até '+fd(x.prazo):'Prazo encerrado'}</span>${x.auto?' <span class="pill">🗓️ automática</span>':''}</td><td class="num">${(x.itens||[]).length}</td><td>${n} de ${(x.forns||[]).length} fornecedores</td><td><button type="button" class="sm" data-rdab="${esc(x.id)}">Abrir</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nenhuma cotação ainda.</div>'}`;
     return}
   const pa=precosAtuais(),sd=Object.fromEntries(saldos().map(x=>[x.p.id,x])),fech=r.status==='fechada',mel=rdMelhores(r),fsSel=new Set((r.forns||[]).map(f=>f.fid));
   const its=(r.itens||[]).filter(i=>S.prod[i.pid]);
@@ -1106,6 +1138,12 @@ async function rdFechar(){const r=rdCur();if(!r)return;const mel=rdMelhores(r),n
 $('#cqRd').addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#cqRd'))renderCqRodada(true)},450));
 $('#cqRd').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.id==='rdNova')return rdNova();
+  if(b.id==='caAgora'){const k=isoD(caProxima());const r=await caAbre(k,true);if(r){rdAbre(r.id);toast('Cotação aberta. Revise e envie.')}return}
+  if(b.id==='caPula'){const k=isoD(caProxima());await caSalva(c=>{c.pula=[...new Set([...c.pula,k])].slice(-20)});toast('Esta semana não vai abrir sozinha.');return renderCqRodada(true)}
+  if(b.id==='caAddB'){const pid=S.insNome&&S.insNome.get($('#caAdd').value.trim());if(!pid){toast('Escolha um produto da lista.');return}await caSalva(c=>{if(!c.lista.some(x=>x.pid===pid))c.lista=[...c.lista,{pid,q:null}]});return renderCqRodada(true)}
+  if(b.dataset.carm){await caSalva(c=>{c.lista=c.lista.filter(x=>x.pid!==b.dataset.carm)});return renderCqRodada(true)}
+  if(b.dataset.casg){await caSalva(c=>{if(!c.lista.some(x=>x.pid===b.dataset.casg))c.lista=[...c.lista,{pid:b.dataset.casg,q:+b.dataset.q||null}]});return renderCqRodada(true)}
+  if(b.id==='caSgTodos'){const sg=caSugestao().slice(0,30);await caSalva(c=>{for(const x of sg)if(!c.lista.some(y=>y.pid===x.pid))c.lista.push({pid:x.pid,q:x.q})});toast(sg.length+' produtos incluídos na lista fixa.');return renderCqRodada(true)}
   if(b.dataset.rdab)return rdAbre(b.dataset.rdab);
   if(b.id==='rdVolta')return rdAbre('');
   if(b.id==='rdDel'){const r=rdCur();if(!r)return;const i=await ask('Excluir esta cotação?','Os links enviados aos fornecedores deixam de funcionar. Os preços que já foram para o histórico continuam lá.',['Excluir','Cancelar']);if(i!==0)return;await del('rodadas',r.id);rdAbre('');return}
@@ -1122,7 +1160,10 @@ $('#cqRd').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.dataset.rdwa||b.dataset.rdcp){const fid=b.dataset.rdwa||b.dataset.rdcp,r=rdCur(),f=(r.forns||[]).find(x=>x.fid===fid);if(!f)return;if(!(r.itens||[]).length){toast('Inclua os produtos antes de enviar.');return}if(!CONN){toast('Aparelho não conectado à planilha.');return}
     const txt=rdTexto(r,f);if(b.dataset.rdwa){const n=waNum(L.forn?.[fid]);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank')}else{try{await navigator.clipboard.writeText(txt);toast('Mensagem com o link copiada.')}catch{toast('Não consegui copiar neste aparelho.')}}
     await rdMuda(r=>{const x=r.forns.find(y=>y.fid===fid);if(x)x.env=Date.now()});return renderCqRodada(true)}});
-$('#cqRd').addEventListener('change',async ev=>{const t=ev.target;if(t.type!=='radio')CQ.rdEdit=Date.now();
+$('#cqRd').addEventListener('change',async ev=>{const t=ev.target;
+  if(t.id==='caOn'){await caSalva(c=>{c.on=t.checked});return renderCqRodada(true)}
+  if(t.id==='caDia'){await caSalva(c=>{c.dia=+t.value});return renderCqRodada(true)}
+  if(t.dataset.caq){const q=num(t.value);await caSalva(c=>{const x=c.lista.find(y=>y.pid===t.dataset.caq);if(x)x.q=q>0?q:null});return}if(t.type!=='radio')CQ.rdEdit=Date.now();
   if(t.id==='rdPrazo'){const d=parseLocal(t.value+'T12:00');await rdMuda(r=>{r.prazo=d?rdFimDia(d):null});return}
   if(t.id==='rdObs'){await rdMuda(r=>{r.obsForn=t.value.trim().slice(0,200)});return}
   if(t.type==='radio'&&t.name.startsWith('rde_')){const pid=t.closest('[data-rg]').dataset.rg;await rdMuda(r=>{r.esc={...(r.esc||{}),[pid]:t.value}});return renderCqRodada(true)}
