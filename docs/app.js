@@ -685,7 +685,7 @@ function nfLista(){S.nfAt=null;$('#nfT').textContent='Receber por nota fiscal';c
 function nfPorChave(t){const ch=String(t||'').replace(/\D/g,'');const m=ch.match(/\d{44}/);if(!m){toast('Não achei a chave de 44 números.');return}
   const n=L.nf[m[0]];if(!n){toast('Nota ainda não chegou no app. Ela vem do Gmail em até 15 minutos depois do e-mail. Confira se o XML está na etiqueta COMPRAS/NFE.');return}
   if(n.recebida){toast(`Esta nota já foi recebida${n.por?' por '+n.por:''} em ${fd(n.recebidaEm||n.mov)}.`);return}nfAbre(n.id)}
-function nfAbre(id){const n=L.nf[id];if(!n)return;S.nfAt=id;const ign=new Set(S.cfg.nfIgn||[]);
+function nfAbre(id){const n=L.nf[id];if(!n)return;S.nfAt=id;S.nfChk={...(n.receb||{})};const ign=new Set(S.cfg.nfIgn||[]);
   S.nfRows=n.itens.map(it=>{const m=nfMapa(n.cnpj,it.cod),p=m&&S.prod[m.pid];const lt=(it.lotes||[])[0];const r={it,on:!ign.has(n.cnpj+'|'+it.cod),pid:p?p.id:'',f:m?m.f:null,cons:p?p.pad||'resfriado':'resfriado',lote:lt&&lt.lote||'',valTxt:lt&&lt.val?dataTxt(parseLocal(lt.val+'T12:00')):''};if(p&&r.f==null)r.f=fatorPadrao(it,p);r.pes=nfDefPes(r);return r});
   nfRender()}
 function nfRender(){const n=L.nf[S.nfAt];$('#nfT').textContent=`${n.fornNome} · NF ${n.num}`;
@@ -694,7 +694,23 @@ function nfRender(){const n=L.nf[S.nfAt];$('#nfT').textContent=`${n.fornNome} ·
     (!r.on?'':`<label>Produto do app</label><input list="insL" data-k="prod" value="${esc(p?S.insRev.get(p.id)||p.nome:'')}" placeholder="Escolha o produto da lista">`+(!p?'':`<div class="row"><div><label>1 ${esc(it.un)} = quantos ${esc(p.un)}?</label><input data-k="f" inputmode="decimal" value="${r.f!=null?esc(fnum(r.f)):''}"></div><div><label>Conservação</label><select data-k="cons">${CONS.map(c=>`<option value="${c[0]}" ${c[0]===r.cons?'selected':''}>${c[1]}</option>`).join('')}</select></div></div>
     <label>${esc(p.un)} em cada etiqueta (separe com ;)${r.f>0?` · nota: ${esc(fnum(r3(it.q*r.f))+' '+p.un)}`:''}</label><input data-k="pes" inputmode="decimal" value="${esc(r.pes)}"><div class="aviso" data-av>${nfAviso(r)}</div>
     <div class="row"><div><label>Lote</label><input data-k="lote" value="${esc(r.lote)}"></div><div><label>Validade${valPara(p,r.cons,1)?' (vazio = prazo do produto)':''}</label><input data-k="val" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${esc(r.valTxt)}"></div></div>`))+`</div>`}).join('')+
-  `<div class="nfs"><div class="acts" style="margin-top:0"><button type="button" class="pri" data-salva="1">Salvar e baixar PDF</button><button type="button" data-salva="0">Só salvar no estoque</button></div><p class="note" id="nfTot"></p></div>`;nfTot()}
+  nfChkHtml()+`<div class="nfs"><div class="acts" style="margin-top:0"><button type="button" class="pri" data-salva="1">Salvar e baixar PDF</button><button type="button" data-salva="0">Só salvar no estoque</button></div><p class="note" id="nfTot"></p></div>`;nfTot()}
+/* conferência da entrega: checklist rápido + nota do fornecedor */
+const CHK=[['temp','🌡️ Chegou na temperatura certa'],['emb','📦 Embalagens fechadas e limpas'],['val','📅 Validades boas'],['qtd','⚖️ Quantidade igual à nota'],['hora','🕗 Chegou no horário combinado']];
+function nfChkHtml(){const c=S.nfChk||{};
+  return`<div class="chk" id="nfChk"><h3>✅ Conferência da entrega</h3><p class="note">Toque em Sim ou Não. Leva 10 segundos e ajuda a cobrar o fornecedor.</p>
+    ${CHK.map(([k,t])=>`<div class="chkl"><span>${t}</span><div class="chkb"><button type="button" class="sm${c[k]===true?' sim':''}" data-ck="${k}" data-v="1" aria-pressed="${c[k]===true}">Sim</button><button type="button" class="sm${c[k]===false?' nao':''}" data-ck="${k}" data-v="0" aria-pressed="${c[k]===false}">Não</button></div></div>`).join('')}
+    <div class="row"><div><label for="nfCkT">Temperatura medida (°C, opcional)</label><input id="nfCkT" inputmode="decimal" value="${c.tempC!=null?esc(fnum(c.tempC)):''}" placeholder="ex.: 4"></div><div><label>Nota do fornecedor nesta entrega</label><div class="estrelas">${[1,2,3,4,5].map(i=>`<button type="button" data-nota="${i}" class="${(c.nota||0)>=i?'on':''}" aria-label="${i} estrela${i>1?'s':''}">★</button>`).join('')}</div></div></div>
+    <label for="nfCkObs">O que aconteceu? (se teve problema)</label><input id="nfCkObs" value="${esc(c.obs||'')}" placeholder="ex.: 2 caixas amassadas, chegou às 11h">
+  </div>`}
+function nfChkFill(){const el=$('#nfChk');if(el)el.outerHTML=nfChkHtml()}
+const nfChkVazio=()=>{const c=S.nfChk||{};return!CHK.some(([k])=>c[k]!=null)&&!c.nota&&c.tempC==null&&!c.obs};
+const recebProb=r=>CHK.some(([k])=>r[k]===false);
+/* entregas conferidas por fornecedor: fid -> {n, notas:[...], prob} */
+function recebPorForn(desde){const out={};const fs=fornList();for(const n of Object.values(L.nf||{})){const r=n.receb;if(!r||!(r.em>=(desde||0)))continue;const f=fs.find(x=>x.cnpj&&soDig(x.cnpj)===soDig(n.cnpj))||fs.find(x=>semAc(x.nome)===semAc(n.fornNome||''));if(!f)continue;
+    const o=out[f.id]??={n:0,notas:[],prob:0,ult:null};o.n++;if(r.nota)o.notas.push(r.nota);if(recebProb(r)){o.prob++;if(!o.ult||r.em>o.ult.em)o.ult={...r,num:n.num}}}
+  for(const o of Object.values(out))o.media=o.notas.length?o.notas.reduce((a,b)=>a+b,0)/o.notas.length:null;return out}
+const estrelasTxt=m=>m==null?'–':'★ '+m.toLocaleString('pt-BR',{maximumFractionDigits:1});
 function nfQts(r){return String(r.pes||'').split(';').map(x=>num(x.trim())).filter(x=>x>0)}
 function nfAviso(r){const p=S.prod[r.pid];if(!p)return'';const ps=nfQts(r),sm=r3(ps.reduce((a,b)=>a+b,0)),tot=r.f>0?r3(r.it.q*r.f):null;const av=[];
   if(tot!=null&&ps.length&&Math.abs(sm-tot)>.01)av.push(`Soma das etiquetas: ${fnum(sm)} ${p.un} (nota: ${fnum(tot)} ${p.un}).`);const b=balAviso(ps,p.un);if(b)av.push(b);return esc(av.join(' '))}
@@ -704,8 +720,10 @@ $('#nfX').addEventListener('click',()=>$('#nfDlg').close());
 $('#nfB').addEventListener('click',ev=>{const t=ev.target;const b=t.closest('button[data-nf]');if(b){nfAbre(b.dataset.nf);return}
   if(t.closest('#nfCam')){abrirCamera(x=>{nfAbrirDlg();nfPorChave(x)},'nf');return}
   if(t.closest('#nfVolta')){nfLista();return}
+  const ck=t.closest('button[data-ck]');if(ck){const k=ck.dataset.ck,v=ck.dataset.v==='1';S.nfChk[k]=S.nfChk[k]===v?undefined:v;nfChkFill();return}
+  const nt=t.closest('button[data-nota]');if(nt){const v=+nt.dataset.nota;S.nfChk.nota=S.nfChk.nota===v?0:v;nfChkFill();return}
   const sv=t.closest('button[data-salva]');if(sv)nfSalvar(sv.dataset.salva==='1')});
-$('#nfB').addEventListener('input',ev=>{const t=ev.target;if(t.id==='nfCh'){if(t.value.replace(/\D/g,'').length>=44)nfPorChave(t.value);return}
+$('#nfB').addEventListener('input',ev=>{const t=ev.target;if(t.id==='nfCkT'){S.nfChk.tempC=t.value.trim()?num(t.value):null;return}if(t.id==='nfCkObs'){S.nfChk.obs=t.value.slice(0,300);return}if(t.id==='nfCh'){if(t.value.replace(/\D/g,'').length>=44)nfPorChave(t.value);return}
   const box=t.closest('.nfi');if(!box)return;const r=S.nfRows[+box.dataset.i],k=t.dataset.k;
   if(k==='pes'){r.pes=t.value;box.querySelector('[data-av]').innerHTML=nfAviso(r);nfTot()}
   else if(k==='lote')r.lote=t.value;
@@ -726,7 +744,7 @@ async function nfSalvar(pdf){const n=L.nf[S.nfAt];if(!n)return;const now=Date.no
     for(const q of ps){const id='LP'+uid();list.push({nome:p.nome,pid:p.id,cons:r.cons,qtd:q,un:p.un,man:now,val,lote:r.lote.trim(),resp,forn:n.fornNome,sif:'',vo:vt?isoDia(vt):'',obs:'',origem:'recebimento',nf:n.num,nfChave:n.id,grupo:p.grupo||'',por:USER,preco:Math.round(custoUn*q*100)/100,custoUn,id,cod:id,status:'ativo',criado:now,mov:now})}
     const base=prodUp[p.id]||p;prodUp[p.id]={...base,nfMap:[...(base.nfMap||[]).filter(x=>!(x.cnpj===n.cnpj&&x.cod===r.it.cod)),{cnpj:n.cnpj,cod:r.it.cod,f:r.f}],mov:now}}
   if(!list.length){toast('Nenhum item marcado para receber.');return}
-  const ops=[...list.map(e=>({col:'etiquetas',id:e.id,obj:e})),...Object.values(prodUp).map(p=>({col:'produtos',id:p.id,obj:p})),{col:'notas',id:n.id,obj:{...n,recebida:true,por:USER,recebidaEm:now,mov:now}}];
+  const ops=[...list.map(e=>({col:'etiquetas',id:e.id,obj:e})),...Object.values(prodUp).map(p=>({col:'produtos',id:p.id,obj:p})),{col:'notas',id:n.id,obj:{...n,recebida:true,por:USER,recebidaEm:now,mov:now,...(nfChkVazio()?{}:{receb:{...S.nfChk,por:resp||USER,em:now}})}}];
   const ig=[...ign];if(JSON.stringify(ig.sort())!==JSON.stringify([...(S.cfg.nfIgn||[])].sort()))ops.push({col:'config',id:'geral',obj:{...(L.cfg||{}),nfIgn:ig}});
   for(const o of ops){aplica(o.col,o.id,o.obj);fila.push(o)}filaSave();lsSave();localDerive();envia();$('#nfDlg').close();
   toast(`${list.length} etiqueta${list.length>1?'s':''} da NF ${n.num} salva${list.length>1?'s':''} no estoque.`);if(pdf)await baixarPDF(list)}
@@ -836,7 +854,8 @@ function renderPainel(){const box=$('#pnBox');if(!box)return;if(document.activeE
   const r90=rdList().filter(r=>r.data>=d90),desemp={};let conv=0,resp=0;
   for(const r of r90){const mel=rdMelhores(r);for(const f of r.forns||[]){const o=desemp[f.fid]??={conv:0,resp:0,ganha:0,dif:0};const rp=rdResp(r,f.fid);if(f.env||rp){o.conv++;conv++}if(rp){o.resp++;resp++}}for(const a of Object.values(mel))if(a.length>1&&desemp[a[0].fid])desemp[a[0].fid].ganha++}
   for(const p of Object.values(L.ped||{})){if(p.data<d90)continue;const c=confPedido(p);if(c&&c.prob){const o=desemp[p.fid]??={conv:0,resp:0,ganha:0,dif:0};o.dif++}}
-  const dl=Object.entries(desemp).filter(([fid])=>L.forn?.[fid]).sort((a,b)=>(b[1].ganha-a[1].ganha)||(b[1].resp-a[1].resp)).slice(0,10);
+  const rb=recebPorForn(d90);for(const fid of Object.keys(rb))desemp[fid]??={conv:0,resp:0,ganha:0,dif:0};
+  const dl=Object.entries(desemp).filter(([fid])=>L.forn?.[fid]).sort((a,b)=>((rb[b[0]]?.prob||0)-(rb[a[0]]?.prob||0))||(b[1].ganha-a[1].ganha)||(b[1].resp-a[1].resp)).slice(0,12);
   /* precisa de você */
   const pend=[];const abertas=rdList().filter(r=>r.status!=='fechada');
   for(const r of abertas){const fs=r.forns||[],nE=fs.filter(f=>!f.env&&!rdResp(r,f.fid)).length,nR=fs.filter(f=>rdResp(r,f.fid)).length,nW=fs.filter(f=>f.env&&!rdResp(r,f.fid)).length;
@@ -868,8 +887,8 @@ function renderPainel(){const box=$('#pnBox');if(!box)return;if(document.activeE
     <div class="card"><h3>🔤 Curva ABC <span class="note">(últimos 90 dias)</span></h3><p class="note">Os produtos <b>A</b> são os poucos que pesam mais no gasto (até 80% do total). São os que mais valem a pena cotar toda semana.</p>
       ${cls.length?`<div class="pnabc"><span class="pill p-late">A: ${nA} produto${nA!==1?'s':''} · ${pcC('A')}% do gasto</span><span class="pill p-tom">B: ${nB} · ${pcC('B')}%</span><span class="pill">C: ${nC} · ${pcC('C')}%</span></div>
       <table class="stack"><thead><tr><th>Produto</th><th class="num">Gasto</th><th class="num">% do total</th><th class="num">Acumulado</th></tr></thead><tbody>${cls.filter(x=>x.c==='A').map(x=>`<tr><td><b>${esc(S.prod[x.pid].nome)}</b></td><td class="num">${reais(x.v)}</td><td class="num">${Math.round(x.v/t90*100)}%</td><td class="num">${Math.round(x.p*100)}%</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Ainda sem compras nos últimos 90 dias.</div>'}</div>
-    <div class="card"><h3>🚚 Fornecedores nas cotações <span class="note">(últimos 90 dias)</span></h3>
-      ${dl.length?`<table class="stack"><thead><tr><th>Fornecedor</th><th class="num">Respondeu</th><th class="num">Mais barato em</th><th class="num">Notas diferentes do pedido</th></tr></thead><tbody>${dl.map(([fid,o])=>`<tr><td><b>${esc(fornNome(fid))}</b></td><td class="num">${o.resp} de ${o.conv}</td><td class="num">${o.ganha} produto${o.ganha!==1?'s':''}</td><td class="num">${o.dif?`<span class="pill p-late">${o.dif}</span>`:'0'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Ainda sem cotações nos últimos 90 dias.</div>'}</div>`}
+    <div class="card"><h3>🚚 Desempenho dos fornecedores <span class="note">(últimos 90 dias)</span></h3><p class="note">Nota e problemas vêm da conferência feita ao receber a nota fiscal.</p>
+      ${dl.length?`<table class="stack"><thead><tr><th>Fornecedor</th><th class="num">Respondeu</th><th class="num">Mais barato em</th><th class="num">Notas diferentes do pedido</th><th class="num">Nota nas entregas</th><th>Problemas na entrega</th></tr></thead><tbody>${dl.map(([fid,o])=>{const e=rb[fid];return`<tr><td><b>${esc(fornNome(fid))}</b></td><td class="num">${o.conv?o.resp+' de '+o.conv:'–'}</td><td class="num">${o.ganha} produto${o.ganha!==1?'s':''}</td><td class="num">${o.dif?`<span class="pill p-late">${o.dif}</span>`:'0'}</td><td class="num">${e?`<b class="estr">${estrelasTxt(e.media)}</b><br><span class="note">${e.n} entrega${e.n>1?'s':''}</span>`:'–'}</td><td>${e&&e.prob?`<span class="pill p-late">${e.prob}</span>${e.ult?.obs?`<br><span class="note">${esc(e.ult.obs)}</span>`:''}`:e?'<span class="pill p-ok">nenhum</span>':'–'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Ainda sem cotações ou entregas conferidas nos últimos 90 dias.</div>'}</div>`}
 $('#pnBox').addEventListener('change',async ev=>{const t=ev.target;if(t.id==='pnMes'){PN.k=+t.value;renderPainel();return}
   if(t.id==='pnFat'){const v=t.value.trim()?preco(t.value):0;if(v==null){toast('Valor inválido.');return}const fat={...(S.cfg.fat||{})};const key=mesKey(mesIni(Date.now(),PN.k));if(v)fat[key]=v;else delete fat[key];t.blur();await put('config','geral',{...(L.cfg||{}),fat});toast('Faturamento salvo.')}});
 $('#pnBox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
@@ -911,8 +930,8 @@ async function cqLSalvar(){const fid=CQ.lanF;if(!fid){toast('Escolha o fornecedo
   localDerive();envia();renderCqLancar();toast(`${n} preço${n>1?'s':''} de ${fornNome(fid)} salvo${n>1?'s':''}.`)}
 /* --- fornecedores --- */
 function fCond(f){if(!f)return'';const a=[];if(f.prazoEnt!=null)a.push('entrega em '+fnum(f.prazoEnt)+' dia'+(f.prazoEnt==1?'':'s'));if(f.prazoPag)a.push('paga '+(/vista/i.test(f.prazoPag)?'à vista':'em '+f.prazoPag));if(f.pedMin>0)a.push('pedido mínimo '+reais(f.pedMin));return a.join(' · ')}
-function renderCqForn(editando){const todos=fornList(),fs=todos.filter(f=>!f.fora),fora=todos.filter(f=>f.fora),pa=precosAtuais(),n={},ganha={};for(const [pid,a] of Object.entries(pa)){for(const x of a)n[x.fid]=(n[x.fid]||0)+1;if(a.length>1)ganha[a[0].fid]=(ganha[a[0].fid]||0)+1}
-  $('#cqFTab').innerHTML=fs.length?`<table class="stack"><thead><tr><th>Fornecedor</th><th>Contato</th><th class="num">Produtos com preço</th><th class="num">Mais barato em</th><th></th></tr></thead><tbody>${fs.map(f=>`<tr><td><b>${esc(f.nome)}</b>${fCond(f)?`<br><span class="note">${esc(fCond(f))}</span>`:''}${f.obs?`<br><span class="note">${esc(f.obs)}</span>`:''}</td><td>${esc([f.contato,f.fone,f.email].filter(Boolean).join(' · '))||'–'}</td><td class="num">${n[f.id]||0}</td><td class="num">${ganha[f.id]||0}</td><td><div class="acts" style="margin:0"><button type="button" class="sm" data-edf="${esc(f.id)}">Editar</button><button type="button" class="sm" data-fora="${esc(f.id)}" title="Não aparece mais na Cotação da semana">Tirar da cotação</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum fornecedor cadastrado ainda.</div>';
+function renderCqForn(editando){const rbF=recebPorForn(Date.now()-90*864e5),todos=fornList(),fs=todos.filter(f=>!f.fora),fora=todos.filter(f=>f.fora),pa=precosAtuais(),n={},ganha={};for(const [pid,a] of Object.entries(pa)){for(const x of a)n[x.fid]=(n[x.fid]||0)+1;if(a.length>1)ganha[a[0].fid]=(ganha[a[0].fid]||0)+1}
+  $('#cqFTab').innerHTML=fs.length?`<table class="stack"><thead><tr><th>Fornecedor</th><th>Contato</th><th class="num">Produtos com preço</th><th class="num">Mais barato em</th><th></th></tr></thead><tbody>${fs.map(f=>`<tr><td><b>${esc(f.nome)}</b>${rbF[f.id]?` <span class="estr" title="${rbF[f.id].n} entregas conferidas">${estrelasTxt(rbF[f.id].media)}</span>${rbF[f.id].prob?` <span class="pill p-late">${rbF[f.id].prob} com problema</span>`:''}`:''}${fCond(f)?`<br><span class="note">${esc(fCond(f))}</span>`:''}${f.obs?`<br><span class="note">${esc(f.obs)}</span>`:''}</td><td>${esc([f.contato,f.fone,f.email].filter(Boolean).join(' · '))||'–'}</td><td class="num">${n[f.id]||0}</td><td class="num">${ganha[f.id]||0}</td><td><div class="acts" style="margin:0"><button type="button" class="sm" data-edf="${esc(f.id)}">Editar</button><button type="button" class="sm" data-fora="${esc(f.id)}" title="Não aparece mais na Cotação da semana">Tirar da cotação</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum fornecedor cadastrado ainda.</div>';
   if(fora.length)$('#cqFTab').innerHTML+=`<details class="sec"><summary>🚫 Fora da cotação (${fora.length})</summary><p class="note" style="margin-top:0">Não aparecem na Cotação da semana. Os preços e notas deles continuam guardados.</p><div class="forachips">${fora.map(f=>`<span class="forach">${esc(f.nome)} <button type="button" class="sm" data-dentro="${esc(f.id)}">Voltar</button></span>`).join('')}</div></details>`;
   const sug=new Set();for(const nf of Object.values(L.nf||{}))if(nf.fornNome)sug.add(nf.fornNome);for(const e of S.all||[])if(e.forn)sug.add(e.forn);for(const f of fs)sug.delete(f.nome);
   $('#cqFSug').innerHTML=[...sug].sort().map(s=>`<option value="${esc(s)}">`).join('');
