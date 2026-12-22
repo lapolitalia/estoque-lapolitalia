@@ -9,7 +9,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   const post = ops => fetch('http://localhost:8080/macros/s/TESTE/exec', { method: 'POST', body: JSON.stringify({ k: key, ops }) }).then(r => r.json());
   const now = Date.now(), ops = [{ col: 'config', id: 'geral', obj: { nome: 'Lapolitália', w: 60, h: 75, equipe: [{ n: 'Carla', g: true }] } }], ch = '9'.repeat(44);
   const P = (id, nome, grupo) => ops.push({ col: 'produtos', id, obj: { id, nome, grupo, tipo: 'Insumo', un: 'un', pad: 'ambiente', val: {}, nfMap: [{ cnpj: '1', cod: id, f: 1 }] } });
-  P('V1', 'Esponja de louça', 'Produtos de limpeza'); P('V2', 'Garfo descartável', 'Embalagens'); P('V3', 'Farinha de trigo', 'Insumos secos');
+  P('V1', 'Esponja de louça', 'Produtos de limpeza'); P('V2', 'Garfo descartável', 'Embalagens'); P('V3', 'Farinha de trigo', 'Insumos');
   const it = (n, cod, nome) => ({ n, cod, nome, un: 'UN', q: 2, vUn: 5, v: 10, lotes: [] });
   ops.push({ col: 'notas', id: ch, obj: { id: ch, num: '77', cnpj: '1', fornNome: 'Atacado Teste', emi: now, vNF: 30, nItens: 3, itens: [it(1, 'V1', 'ESPONJA'), it(2, 'V2', 'GARFO'), it(3, 'V3', 'FARINHA')], mov: now } });
   await post(ops);
