@@ -9,8 +9,8 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   const post = ops => fetch('http://localhost:8080/macros/s/TESTE/exec', { method: 'POST', body: JSON.stringify({ k: key, ops }) }).then(r => r.json());
   const now = Date.now(), D = 864e5, ops = [{ col: 'config', id: 'geral', obj: { nome: 'Lapolitália', w: 60, h: 75, equipe: [{ n: 'Carla', g: true }, { n: 'Ana' }] } }];
   const P = (id, nome, grupo, un, pad, x = {}) => ops.push({ col: 'produtos', id, obj: { id, nome, grupo, tipo: 'Insumo', un, pad, val: { resfriado: 5, congelado: 90, ambiente: 180 }, ...x } });
-  P('L1', 'Farinha de trigo', 'Mercearia e secos', 'kg', 'ambiente', { min: 20 });
-  P('L2', 'Frango desfiado', 'Carnes de frango', 'kg', 'resfriado', { nfMap: [{ cnpj: '1', cod: 'F', f: 1 }] });
+  P('L1', 'Farinha de trigo', 'Insumos secos', 'kg', 'ambiente', { min: 20 });
+  P('L2', 'Frango desfiado', 'Carne de Frango', 'kg', 'resfriado', { nfMap: [{ cnpj: '1', cod: 'F', f: 1 }] });
   P('L3', 'Marmita 500 ml', 'Embalagens', 'un', 'ambiente');
   P('L4', 'Detergente neutro', 'Produtos de limpeza', 'L', 'ambiente');
   P('L5', 'Ervilha', 'Legumes pré-cozidos', 'kg', 'congelado');
@@ -87,15 +87,15 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   // um grupo só, junto com local, tipo e busca
   const G = g => A.locator(`#sGrp button[data-g="${g}"]`), nT = () => A.locator('#sTab tbody tr').count();
   ok(await A.locator('#sGrp button').count() === 9 && /8/.test(await G('').textContent()), 'um botão por grupo, com a contagem');
-  await G('Carnes de frango').click(); await sleep(200);
+  await G('Carne de Frango').click(); await sleep(200);
   ok(await nT() === 1 && /Frango desfiado/.test(await A.textContent('#sTab')), 'grupo Frango: só o frango');
   await A.screenshot({ path: OUT + '/grupo-frango.png', fullPage: true });
   await A.click('#sLoc button[data-l="secos"]'); await sleep(200);
-  ok(await nT() === 0 && await G('Carnes de frango').count() === 1, 'grupo + local sem produto: lista vazia e o grupo continua à vista');
+  ok(await nT() === 0 && await G('Carne de Frango').count() === 1, 'grupo + local sem produto: lista vazia e o grupo continua à vista');
   await A.click('#sLoc button[data-l="cong"]'); await sleep(200); ok(await nT() === 1, 'grupo + congelamento');
   await A.click('#sTipo button[data-t="man"]'); await sleep(200); ok(await nT() === 0, 'grupo de insumo + manipulados: vazio');
   await A.click('#sTipo button[data-t=""]'); await A.click('#sLoc button[data-l=""]'); await A.fill('#sBusca', 'queijo'); await sleep(200); ok(await nT() === 0, 'grupo + busca de outro grupo: vazio');
-  await A.fill('#sBusca', ''); await G('Carnes de frango').click(); await sleep(200); ok(await nT() === 8, 'tocar de novo no grupo volta a mostrar todos');
+  await A.fill('#sBusca', ''); await G('Carne de Frango').click(); await sleep(200); ok(await nT() === 8, 'tocar de novo no grupo volta a mostrar todos');
   // cadastro: mudar o local e não perder a ligação com a nota
   await ir('produtos');
   await A.click('#pTab button[data-ed="L2"]'); ok((await A.textContent('#pLoc option:first-child')).includes('resfriamento'), 'cadastro mostra o local automático');
