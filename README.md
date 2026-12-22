@@ -8,8 +8,8 @@ Acesso: um link/QR de conexão da empresa liga cada aparelho uma vez. Para corta
 
 ## Os 5 estoques (locais)
 
-Insumos secos, câmara fria de resfriamento, câmara fria de congelamento, embalagens e produtos de limpeza. O app descobre o
-local sozinho: grupo "Produtos de limpeza" ou "Embalagens" vai para o estoque do mesmo nome; o resto vai pela conservação da
+Sala Insumos secos, câmara fria de resfriamento, câmara fria de congelamento, Sala Embalagens e Sala Produtos de limpeza. O app descobre o
+local sozinho: grupo "Produtos de limpeza" ou "Embalagens" vai para a sala do mesmo nome; o resto vai pela conservação da
 etiqueta (congelado, resfriado/descongelando, ambiente). Nada é gravado na etiqueta, então o que já estava no estoque também
 aparece no local certo. Para um produto que fica em outro lugar, use **Produtos > Onde fica guardado**.
 Teste: `node test/locais-e2e.js <link de conexão> <chave>`.
