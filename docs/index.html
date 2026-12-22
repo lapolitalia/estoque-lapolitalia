@@ -25,6 +25,7 @@
 <main>
   <div class="banner" id="banner">Carregando dados…</div>
   <div class="banner alerta" id="alertaNF" hidden></div>
+  <div class="banner alerta" id="alertaPreco" hidden></div>
 
   <section class="view" id="v-etiquetar">
     <div class="grid">
@@ -146,8 +147,10 @@
   <section class="view" id="v-cotacoes">
     <h2>Cotações e pedidos</h2>
     <div class="banner" id="cqAviso" hidden>Para guardar as cotações na planilha da empresa, atualize o servidor: cole o <b>Codigo.gs</b> novo no Apps Script e publique uma nova versão. Até lá, os preços ficam só neste aparelho.</div>
-    <div class="seg cqabas" id="cqAbas"><button type="button" data-a="comparar">📊 Comparar preços</button><button type="button" data-a="rodada">🧾 Cotação da semana</button><button type="button" data-a="pedido">🛒 Pedidos</button><button type="button" data-a="cad">📁 Cadastros e notas</button></div>
+    <div class="seg cqabas" id="cqAbas"><button type="button" data-a="painel">📈 Painel</button><button type="button" data-a="comparar">📊 Comparar preços</button><button type="button" data-a="rodada">🧾 Cotação da semana</button><button type="button" data-a="pedido">🛒 Pedidos</button><button type="button" data-a="cad">📁 Cadastros e notas</button></div>
     <div class="seg cqsub" id="cqCad" hidden><button type="button" class="sm" data-a="fornecedores">🚚 Fornecedores</button><button type="button" class="sm" data-a="notas">📄 Notas fiscais</button><button type="button" class="sm" data-a="lancar">✍️ Lançar preços à mão</button></div>
+
+    <div id="cq-painel" hidden><div id="pnBox"></div></div>
 
     <div id="cq-comparar">
       <div class="tiles" id="cqTiles"></div>
