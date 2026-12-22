@@ -106,5 +106,20 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.setViewportSize({ width: 390, height: 844 }); await sleep(300);
   ok(await A.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'cabe na tela do celular');
   await A.screenshot({ path: OUT + '/local-5-celular.png' });
+  // grupo Pré Preparo: o subgrupo mantém os botões da tela Etiquetar
+  ops.length = 0;
+  P('L7', 'Molho bolonhesa', 'Pré Preparo', 'kg', 'resfriado', { sub: 'Molhos', tipo: 'Pré-preparo' });
+  P('L8', 'Lasanha pronta', 'Pré Preparo', 'kg', 'congelado', { sub: 'Massas', tipo: 'Pronto da cozinha' });
+  P('L9', 'Base da casa', 'Pré Preparo', 'kg', 'resfriado', { tipo: 'Pré-preparo' });
+  await post(ops);
+  await A.setViewportSize({ width: 1180, height: 820 }); await A.goto('http://localhost:8080/#etiquetar'); await A.reload(); await sleep(2500);
+  const bt = await A.$$eval('#pkSet button', b => b.map(x => x.dataset.s));
+  ok(['pmolho', 'pmassa', 'ppre'].every(x => bt.includes(x)) && !bt.includes('out'), 'Pré Preparo mantém os botões pelo subgrupo: ' + bt.join());
+  await A.click('#pkSet button[data-s="pmolho"]'); await sleep(200);
+  ok(/Molho bolonhesa/.test(await A.textContent('#pkL')) && !/Lasanha/.test(await A.textContent('#pkL')), 'botão Molhos mostra só os molhos');
+  await A.click('#pkSet button[data-s="ppre"]'); await sleep(200);
+  ok(/Base da casa/.test(await A.textContent('#pkL')), 'produto sem subgrupo fica no botão Pré Preparo');
+  await A.fill('#pkQ', 'molhos'); await sleep(300);
+  ok(/Molho bolonhesa/.test(await A.textContent('#pkL')), 'busca encontra pelo subgrupo');
   await browser.close();
 })();

@@ -18,7 +18,7 @@ const LOCAIS=[['secos','Insumos secos','🌾','#b07d2b'],['resf','Câmara fria d
 const locInfo=k=>LOCAIS.find(l=>l[0]===k)||LOCAIS[0];
 const locN=k=>locInfo(k)[2]+' '+locInfo(k)[1];
 const LCONS={congelado:'cong',resfriado:'resf',descongelando:'resf'};
-const G_LIMP='Produtos de limpeza';
+const G_LIMP='Produtos de limpeza',G_PRE='Pré Preparo';
 function localDe(p,cons){p=p||{};const pad=p.pad||'resfriado';cons=cons||pad;
   if(p.loc&&cons===pad)return p.loc;
   if(p.grupo===G_LIMP)return'limp';if(p.grupo==='Embalagens')return'emb';
@@ -306,8 +306,8 @@ $('#camIn').addEventListener('change',async()=>{const f=$('#camIn').files[0];if(
   try{const t=await lerQR(f);if(!t){toast('Não achei o QR code na foto. Tente mais perto e com luz.');return}const cb=fotoCb;fotoCb=null;cb(t)}catch(err){toast('Não consegui ler a foto: '+(err&&err.message||'erro'))}});
 
 /* ---------- tela Etiquetar ---------- */
-const GICO={'Produtos de limpeza':'🧽','Grãos':'🌾','Carne de Gado':'🥩','Carnes bovinas':'🥩','Carne de Porco':'🥓','Carnes suínas':'🥓','Suínos':'🥓','Carne de Frango':'🍗','Carnes de frango':'🍗','Frango':'🍗','Carne de Peixe':'🐟','Carnes de peixe':'🐟','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes pré-cozidos':'🥦','Legumes congelados':'🥦','Conservas':'🥫','Insumos secos':'🌾','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
-const thumb=(p,cls='')=>p&&p.mini?`<img class="th ${cls}" src="${esc(p.mini)}" alt="">`:`<span class="th ${cls}" aria-hidden="true">${GICO[p&&p.grupo]||'🍽️'}</span>`;
+const GICO={'Pré Preparo':'👩‍🍳','Produtos de limpeza':'🧽','Grãos':'🌾','Carne de Gado':'🥩','Carnes bovinas':'🥩','Carne de Porco':'🥓','Carnes suínas':'🥓','Suínos':'🥓','Carne de Frango':'🍗','Carnes de frango':'🍗','Frango':'🍗','Carne de Peixe':'🐟','Carnes de peixe':'🐟','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes pré-cozidos':'🥦','Legumes congelados':'🥦','Conservas':'🥫','Insumos secos':'🌾','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
+const thumb=(p,cls='')=>p&&p.mini?`<img class="th ${cls}" src="${esc(p.mini)}" alt="">`:`<span class="th ${cls}" aria-hidden="true">${(p&&p.grupo===G_PRE&&GICO[p.sub])||GICO[p&&p.grupo]||'🍽️'}</span>`;
 const prodList=()=>Object.values(S.prod).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
 function valPara(p,cons,man){if(!p||!p.val)return null;const v=num(p.val[cons]);if(v==null)return null;return man+(cons==='quente'?v*36e5:v*864e5)}
 function formEtq(){const p=S.prod[$('#eProd').value];return{nome:p?p.nome:'',pid:p?p.id:'',cons:S.cons,qtd:num($('#eQtd').value),un:$('#eUn').value,man:parseLocal($('#eMan').value),val:parseLocal($('#eVal').value),lote:$('#eLote').value.trim(),resp:$('#eResp').value.trim(),forn:$('#eForn').value.trim(),sif:$('#eSif').value.trim(),vo:$('#eVo').value,obs:$('#eObs').value.trim(),origem:S.ori,nf:$('#eNf').value.trim(),grupo:p?(p.grupo||''):'',por:USER}}
@@ -331,16 +331,17 @@ const SETORES=[
   ['temp','🧂','Temperos',['Temperos']],['graos','🌾','Grãos',['Grãos']],['ins','🛒','Insumos',['Insumos secos','Mercearia e secos','Conservas','Sementes e castanhas']],['emb','📦','Embalagens',['Embalagens']],['limp','🧽','Limpeza',[G_LIMP]],
   ['precheio','🥟','Recheios',['Recheios']],['pcob','🍮','Coberturas',['Cremes, caldas e coberturas']],['pmolho','🍅','Molhos',['Molhos']],
   ['pmassa','🍝','Massas',['Massas','Massas recheadas e lasanhas']],['pprato','🍲','Pratos',['Pratos e acompanhamentos','Sopas e caldos','Marmitas']],
-  ['pdoce','🍰','Doces',['Sobremesas e doces','Bolos e cucas']],['psalg','🥐','Salgados',['Salgados e biscoitos']]];
-const SCOR={top:'#b8860b',gado:'#a1281e',frango:'#d08a00',porco:'#c2557a',peixe:'#1f6fb2',lat:'#3d7cc9',hort:'#2e8b57',temp:'#7a8f1f',ins:'#8d6e3f',graos:'#b07d2b',emb:'#5f6b75',limp:'#2e8b57',precheio:'#b5651d',pcob:'#8e44ad',pmolho:'#c4161c',pmassa:'#d35400',pprato:'#00838f',pdoce:'#ad1457',psalg:'#9a7b00',out:'#666'};
+  ['pdoce','🍰','Doces',['Sobremesas e doces','Bolos e cucas']],['psalg','🥐','Salgados',['Salgados e biscoitos']],['ppre','👩‍🍳','Pré Preparo',[G_PRE]]];
+const SCOR={top:'#b8860b',gado:'#a1281e',frango:'#d08a00',porco:'#c2557a',peixe:'#1f6fb2',lat:'#3d7cc9',hort:'#2e8b57',temp:'#7a8f1f',ins:'#8d6e3f',graos:'#b07d2b',emb:'#5f6b75',limp:'#2e8b57',precheio:'#b5651d',pcob:'#8e44ad',pmolho:'#c4161c',pmassa:'#d35400',pprato:'#00838f',pdoce:'#ad1457',psalg:'#9a7b00',ppre:'#6d4c41',out:'#666'};
 const GSET={};for(const s of SETORES)if(s[3])for(const g of s[3])GSET[g]=s[0];
-const setorDe=p=>GSET[p.grupo]||'out';
+// no grupo Pré Preparo, o subgrupo (Molhos, Massas…) é que diz o botão
+const setorDe=p=>(p.grupo===G_PRE&&GSET[p.sub])||GSET[p.grupo]||'out';
 const noModo=p=>S.ori==='recebimento'?p.tipo==='Insumo'||!p.tipo:p.tipo&&p.tipo!=='Insumo';
 const semAc=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function maisUsados(){const lim=Date.now()-30*864e5,n={};for(const e of S.all||[])if(e.pid&&(e.man||e.mov||0)>lim)n[e.pid]=(n[e.pid]||0)+1;
   return Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([id])=>S.prod[id]).filter(p=>p&&noModo(p)).slice(0,12)}
 function pkItens(){const q=semAc($('#pkQ').value.trim());const todos=prodList();
-  if(q){const ws=q.split(/\s+/);return todos.filter(p=>{const t=semAc(p.nome+' '+(p.nomeCompra||'')+' '+(p.grupo||''));return ws.every(w=>t.includes(w))}).sort((a,b)=>(noModo(b)-noModo(a))).slice(0,60)}
+  if(q){const ws=q.split(/\s+/);return todos.filter(p=>{const t=semAc(p.nome+' '+(p.nomeCompra||'')+' '+(p.grupo||'')+' '+(p.sub||''));return ws.every(w=>t.includes(w))}).sort((a,b)=>(noModo(b)-noModo(a))).slice(0,60)}
   const k=S.pkSet||'',ps=todos.filter(noModo);
 
   return ps.filter(p=>setorDe(p)===k)}
