@@ -14,6 +14,9 @@ etiqueta (congelado, resfriado/descongelando, ambiente). Nada é gravado na etiq
 aparece no local certo. Para um produto que fica em outro lugar, use **Produtos > Onde fica guardado**.
 Teste: `node test/locais-e2e.js <link de conexão> <chave>`.
 
+Os grupos Produtos de limpeza e Embalagens não exigem validade (etiqueta e nota). Sem data, o item nunca conta como vencido.
+Teste: `node test/sem-validade-e2e.js <link de conexão> <chave>`.
+
 ## Cotações e pedidos de compra
 
 Aba **Cotações** no app: comparar preços por fornecedor (mais barato em destaque, histórico e gráfico), lançar preços passados pelos fornecedores, puxar os preços pagos nas notas fiscais (XML), montar o pedido separado por fornecedor e enviar por WhatsApp ou e-mail.

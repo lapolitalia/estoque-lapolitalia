@@ -22,6 +22,7 @@ function localDe(p,cons){p=p||{};const pad=p.pad||'resfriado';cons=cons||pad;
   if(p.loc&&cons===pad)return p.loc;
   if(p.grupo===G_LIMP)return'limp';if(p.grupo==='Embalagens')return'emb';
   return LCONS[cons]||'secos'}
+const semValOk=p=>!!p&&(p.grupo===G_LIMP||p.grupo==='Embalagens');
 const localEtq=e=>localDe(S.prod[e.pid]||{grupo:e.grupo},e.cons);
 const DEFCFG={impressora:'Elgin L42 PRO FULL',balanca:'Urano UR 10000 Light',balMin:2,balE:.1,nome:'Lapolitália',cnpj:'',fone:'',end:'Passo Fundo - RS',resp:'',tam:'60x60',w:60,h:60,folha:'rolo',qr:true,perguntar:true};
 const S={prod:{},etq:{},hist:[],cfg:{...DEFCFG},cons:'resfriado',filtro:'todos',editP:null,loaded:false,all:[],sel:new Set(),ori:'producao',contagens:[],cont:null,online:null};
@@ -36,7 +37,11 @@ const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite
 const fnum=n=>n==null?'':String(Math.round(n*1000)/1000).replace('.',',');
 const uid=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(6));for(const x of r)s+=a[x%a.length];return s};
 const dayStart=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
-function prazo(ms){const d=Math.round((dayStart(ms)-dayStart(Date.now()))/864e5);if(ms<Date.now())return['late','Vencido'];if(d===0)return['today','Vence hoje'];if(d===1)return['tom','Vence amanhã'];if(d<=7)return['ok',`Vence em ${d} dias`];return['','Mais de 7 dias']}
+// limpeza e embalagens podem ficar sem validade: val vazio nunca conta como vencido e fica por último na ordem
+const fval=e=>e.val?fdt(e.val):'sem validade';
+const porVal=(a,b)=>(a.val||9e15)-(b.val||9e15);
+const venceu=e=>!!e.val&&e.val<Date.now();
+function prazo(ms){if(!ms)return['','Sem validade'];const d=Math.round((dayStart(ms)-dayStart(Date.now()))/864e5);if(ms<Date.now())return['late','Vencido'];if(d===0)return['today','Vence hoje'];if(d===1)return['tom','Vence amanhã'];if(d<=7)return['ok',`Vence em ${d} dias`];return['','Mais de 7 dias']}
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 
@@ -117,7 +122,7 @@ function layout(e,cfg){
   B.push({k:'hl'});
   if(e.vo)B.push({k:'row',l:'VAL. ORIGINAL:',v:fd(parseLocal(e.vo+'T00:00')).replace(/\/(\d\d)$/,'/20$1'),fs:6.2,lb:1});
   B.push({k:'row',l:e.origem==='recebimento'?'RECEBIDO EM:':'MANIPULAÇÃO:',v:e.man?fdtL(e.man):'--',fs:6.2,lb:1});
-  B.push(alta?{k:'big',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4}:{k:'row',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4,lb:1,vb:1});
+  if(e.val||!semValOk(e))B.push(alta?{k:'big',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4}:{k:'row',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4,lb:1,vb:1});
   if(e.forn)B.push({k:'row',l:'MARCA / FORN.:',v:e.forn,fs:6.2,lb:1});
   if(e.sif)B.push({k:'row',l:'SIF:',v:e.sif,fs:6.2,lb:1});
   if(e.lote)B.push({k:'row',l:'LOTE:',v:e.lote,fs:6.2,lb:1});
@@ -312,8 +317,8 @@ function balAviso(qs,un){const c=S.cfg||{};const kg=qs.map(q=>conv(q,un,'kg')).f
   if(c.balMin>0&&kg.some(q=>q<c.balMin-1e-9))av.push(`Abaixo de ${fnum(c.balMin)} kg: a ${c.balanca||'balança'} não pesa com precisão, use uma balança menor.`);
   if(c.balE>0&&kg.some(q=>q>=(c.balMin||0)&&Math.abs(q/c.balE-Math.round(q/c.balE))>1e-6))av.push(`A balança marca de ${fnum(c.balE)} em ${fnum(c.balE)} kg; confira o peso.`);return av.join(' ')}
 function prev(){const e={...formEtq(),cod:'LP7K2QM9'};if(!e.nome)e.nome='Escolha um produto';$('#prev').innerHTML=toSVG(layout(e,S.cfg));const p=S.prod[$('#eProd').value];
-  $('#prevInfo').textContent=`Etiqueta ${S.cfg.w} × ${S.cfg.h} mm`+(p&&!valPara(p,S.cons,1)?' · este produto não tem prazo cadastrado para '+consN(S.cons).toLowerCase()+', preencha a validade':'');const qs=pesos().length?pesos():(num($('#eQtd').value)>0?[num($('#eQtd').value)]:[]);const ba=balAviso(qs,$('#eUn').value);if(ba)$('#prevInfo').textContent+=' · ⚠ '+ba;
-  const f=formEtq();$('#eLocal').hidden=!p;if(p)$('#eLocal').innerHTML='Guardar em: <b>'+esc(locN(localDe(p,S.cons)))+'</b>';$('#eResumo').innerHTML=!p?'':f.val?`Validade <b>${esc(fdt(f.val))}</b> · lote ${esc(f.lote||'-')}${f.resp?' · '+esc(f.resp):''}`:'<b style="color:var(--red)">⚠ Sem validade para esta conservação: abra "Mais opções" e preencha.</b>'}
+  $('#prevInfo').textContent=`Etiqueta ${S.cfg.w} × ${S.cfg.h} mm`+(p&&!semValOk(p)&&!valPara(p,S.cons,1)?' · este produto não tem prazo cadastrado para '+consN(S.cons).toLowerCase()+', preencha a validade':'');const qs=pesos().length?pesos():(num($('#eQtd').value)>0?[num($('#eQtd').value)]:[]);const ba=balAviso(qs,$('#eUn').value);if(ba)$('#prevInfo').textContent+=' · ⚠ '+ba;
+  const f=formEtq();$('#eLocal').hidden=!p;if(p)$('#eLocal').innerHTML='Guardar em: <b>'+esc(locN(localDe(p,S.cons)))+'</b>';$('#eResumo').innerHTML=!p?'':f.val?`Validade <b>${esc(fdt(f.val))}</b> · lote ${esc(f.lote||'-')}${f.resp?' · '+esc(f.resp):''}`:semValOk(p)?`Sem validade (opcional para este produto) · lote ${esc(f.lote||'-')}${f.resp?' · '+esc(f.resp):''}`:'<b style="color:var(--red)">⚠ Sem validade para esta conservação: abra "Mais opções" e preencha.</b>'}
 /* manipulação e lote acompanham a hora atual, a não ser que alguém mude à mão */
 S.manEd=false;
 function frescoMan(){if(S.manEd)return;const now=Date.now();$('#eMan').value=dtLocal(now);if(!S.loteEd)$('#eLote').value=fd(now).replace(/\//g,'')}
@@ -399,7 +404,7 @@ function fvSet(ms,origem){S.fvMs=ms;S.fvOcr=origem==='foto';$('#fvTxt').classLis
   if(ms){$('#eVal').value=dtLocal(ms);const d=new Date(ms);$('#eVo').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}else{$('#eVal').value=''}
   prev()}
 function fvReset(){S.fvMs=null;S.fvOcr=false;$('#fvTxt').value='';$('#fvTxt').classList.remove('lido');$('#fvMsg').textContent='';$('#fvOkL').hidden=true;$('#fvOk').checked=false;$('#fvImg').hidden=true;$('#fvImg').removeAttribute('src')}
-function fvUpd(){const p=S.prod[$('#eProd').value];$('#fv').hidden=!(p&&!valPara(p,S.cons,1))}
+function fvUpd(){const p=S.prod[$('#eProd').value];$('#fv').hidden=!(p&&!valPara(p,S.cons,1));$('#fvTit').textContent=semValOk(p)?'Validade opcional: se a embalagem tiver data, tire uma foto ou digite. Senão, deixe em branco.':'Este produto usa a validade da embalagem. Tire uma foto da data ou digite.'}
 $('#fvTxt').addEventListener('input',()=>{const d=$('#fvTxt').value.replace(/\D/g,'').slice(0,8);let v=d;if(d.length>4)v=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);else if(d.length>2)v=d.slice(0,2)+'/'+d.slice(2);$('#fvTxt').value=v;
   let ms=null;if(d.length===8||d.length===6)ms=fimDia(+d.slice(4),+d.slice(2,4),+d.slice(0,2));
   $('#fvMsg').textContent=ms?(ms<Date.now()?'Atenção: esta data já passou. Confira.':'Validade: '+fvTexto(ms)):(d.length>=6?'Data inválida.':'');
@@ -427,8 +432,8 @@ $('#eFd').addEventListener('input',()=>{const p=S.prod[$('#eProd').value];const 
 async function salvarEtq(pdf){
   if(!S.manEd){if(S.valEd||!$('#fv').hidden)frescoMan();else recalc()}
   const f=formEtq();if(!f.pid){toast('Escolha um produto.');return}
-  if(!f.man||!f.val){$('#eMaisOp').open=true;toast('Preencha a validade em "Mais opções".');$('#eVal').focus();return}
-  if(f.val<=f.man){toast('A validade precisa ser depois da manipulação.');return}
+  if(!f.man||(!f.val&&!semValOk(S.prod[f.pid]))){$('#eMaisOp').open=true;toast('Preencha a validade em "Mais opções".');$('#eVal').focus();return}
+  if(f.val&&f.val<=f.man){toast('A validade precisa ser depois da manipulação.');return}
   if(!$('#fv').hidden&&S.fvOcr&&!$('#fvOk').checked){toast('Confira a data lida da foto e marque "Conferi a data com a embalagem".');$('#fvOkL').scrollIntoView({block:'center'});return}
   const n=Math.max(1,Math.min(200,parseInt($('#eCop').value)||1)),now=Date.now(),list=[];
   const ref='LOTE '+f.lote+' '+f.nome;let rd=null;const fontes=[];
@@ -461,18 +466,18 @@ function renderVal(){
   $('#vFil').innerHTML=[['todos','Todos'],...consUso().filter(c=>c[0]!=='ambiente').map(c=>[c[0],c[1]])].map(([k,t])=>`<button type="button" class="sm ${S.filtro===k?'on':''}" data-f="${k}">${t}</button>`).join('');
   const gs=grupos(),gv=$('#vGrp').value;$('#vGrp').innerHTML='<option value="">Todos os grupos</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');if(gs.includes(gv))$('#vGrp').value=gv;
   const g=$('#vGrp').value,lo=$('#vLoc').value,ate=$('#vAte').value?parseLocal($('#vAte').value+'T23:59'):null;
-  const vis=at.filter(e=>(S.filtro==='todos'||e.cons===S.filtro)&&(!g||grpOf(e)===g)&&(!lo||localEtq(e)===lo)&&(!ate||e.val<=ate)).sort((a,b)=>a.val-b.val);
+  const vis=at.filter(e=>(S.filtro==='todos'||e.cons===S.filtro)&&(!g||grpOf(e)===g)&&(!lo||localEtq(e)===lo)&&(!ate||(e.val&&e.val<=ate))).sort(porVal);
   $('#vBulkX').innerHTML=stExtra().map(x=>`<button type="button" class="sm" data-b="${esc(x)}">${esc(x)}</button>`).join('');$('#vBulk').hidden=!S.sel.size;$('#vSelN').textContent=S.sel.size+(S.sel.size===1?' selecionada':' selecionadas');
   S.vis=vis;
   if(!vis.length){$('#vList').innerHTML=`<div class="empty" style="margin-top:12px">${at.length?'Nada com estes filtros.':'Nenhuma etiqueta ativa. Gere a primeira na aba Etiquetar.'}</div>`;return}
   const G=[['late','Vencidos'],['today','Vencem hoje'],['tom','Vencem amanhã'],['ok','Próximos 7 dias'],['','Mais adiante']];
-  $('#vList').innerHTML=G.map(([k,t])=>{const a=vis.filter(e=>prazo(e.val)[0]===k);if(!a.length)return'';return`<div class="grp">${t}<small>${a.length}</small><button type="button" class="sm" data-all="${k}" style="margin-left:auto">Selecionar todos</button></div><div class="list">${a.map(e=>`<div class="item ${k}"><input type="checkbox" data-s="${esc(e.id)}" ${S.sel.has(e.id)?'checked':''} aria-label="Selecionar ${esc(e.nome)}"><div class="pn">${thumb(S.prod[e.pid]||{grupo:grpOf(e)})}<div><div class="n">${esc(e.nome)}</div><div class="d">${esc(consN(e.cons))} · ${e.qtd!=null?esc((e.rest!=null?'resta '+fnum(e.rest):fnum(e.qtd))+' '+e.un)+' · ':''}lote ${esc(e.lote||'-')} · ${esc(e.cod)}${e.resp?' · '+esc(e.resp):''}${e.origem==='recebimento'?' · recebimento':''}</div><div class="loc" style="--c:${locInfo(localEtq(e))[3]}">${esc(locN(localEtq(e)))}</div></div></div><div class="v">${fdt(e.val)}</div><div class="b"><button class="sm bx" data-a="usado" data-id="${esc(e.id)}">✓ Usado</button><button class="sm bx" data-a="descartado" data-id="${esc(e.id)}">🗑 Descartado</button><button class="sm" data-a="pdf" data-id="${esc(e.id)}">Reimprimir</button>${stExtra().length?`<button class="sm" data-a="mais" data-id="${esc(e.id)}">Outra baixa…</button>`:''}</div></div>`).join('')}</div>`}).join('');
+  $('#vList').innerHTML=G.map(([k,t])=>{const a=vis.filter(e=>prazo(e.val)[0]===k);if(!a.length)return'';return`<div class="grp">${t}<small>${a.length}</small><button type="button" class="sm" data-all="${k}" style="margin-left:auto">Selecionar todos</button></div><div class="list">${a.map(e=>`<div class="item ${k}"><input type="checkbox" data-s="${esc(e.id)}" ${S.sel.has(e.id)?'checked':''} aria-label="Selecionar ${esc(e.nome)}"><div class="pn">${thumb(S.prod[e.pid]||{grupo:grpOf(e)})}<div><div class="n">${esc(e.nome)}</div><div class="d">${esc(consN(e.cons))} · ${e.qtd!=null?esc((e.rest!=null?'resta '+fnum(e.rest):fnum(e.qtd))+' '+e.un)+' · ':''}lote ${esc(e.lote||'-')} · ${esc(e.cod)}${e.resp?' · '+esc(e.resp):''}${e.origem==='recebimento'?' · recebimento':''}</div><div class="loc" style="--c:${locInfo(localEtq(e))[3]}">${esc(locN(localEtq(e)))}</div></div></div><div class="v">${fval(e)}</div><div class="b"><button class="sm bx" data-a="usado" data-id="${esc(e.id)}">✓ Usado</button><button class="sm bx" data-a="descartado" data-id="${esc(e.id)}">🗑 Descartado</button><button class="sm" data-a="pdf" data-id="${esc(e.id)}">Reimprimir</button>${stExtra().length?`<button class="sm" data-a="mais" data-id="${esc(e.id)}">Outra baixa…</button>`:''}</div></div>`).join('')}</div>`}).join('');
 }
 $('#vGrp').addEventListener('change',renderVal);$('#vLoc').addEventListener('change',renderVal);$('#vAte').addEventListener('change',renderVal);
 $('#vList').addEventListener('change',ev=>{const c=ev.target.closest('input[data-s]');if(!c)return;c.checked?S.sel.add(c.dataset.s):S.sel.delete(c.dataset.s);renderVal()});
 $('#vBulk').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-b]');if(!b)return;const ids=[...S.sel].filter(id=>S.etq[id]);const a=b.dataset.b;
   if(a==='limpar'){S.sel.clear();renderVal();return}
-  if(a==='pdf'){baixarPDF(ids.map(id=>S.etq[id]).sort((x,y)=>x.val-y.val));return}
+  if(a==='pdf'){baixarPDF(ids.map(id=>S.etq[id]).sort(porVal));return}
   if(a==='excluir'){const i=await ask(`Excluir ${ids.length} etiqueta(s)?`,'Elas somem do estoque e do histórico. Use para etiquetas impressas por engano.',['Excluir','Cancelar']);if(i!==0)return;for(const id of ids)await del('etiquetas',id);S.sel.clear();toast(`${ids.length} etiqueta(s) excluída(s).`);renderVal();return}
   const i=await ask(`Dar baixa em ${ids.length} etiqueta(s)?`,`Todas serão marcadas como ${stInfo(a)[1].toLowerCase()}.`,['Confirmar','Cancelar']);if(i!==0)return;
   baixaVarias(ids,a);S.sel.clear();toast(`${ids.length} etiqueta(s) com baixa como ${stInfo(a)[1].toLowerCase()}.`);renderVal()});
@@ -483,14 +488,14 @@ async function baixa(id,st,quiet){const e=S.etq[id];if(!e){toast('Código não e
   await put('etiquetas',id,{...e,status:st,mov:Date.now(),baixaPor:USER});if(!quiet)toast(`${e.nome}: baixa como ${stInfo(st)[1].toLowerCase()}.`)}
 $('#vList').addEventListener('click',async ev=>{const sa=ev.target.closest('button[data-all]');if(sa){for(const e of (S.vis||[]).filter(e=>prazo(e.val)[0]===sa.dataset.all))S.sel.add(e.id);renderVal();return}const b=ev.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id;if(b.dataset.a==='pdf'){const e=S.etq[id];if(e)baixarPDF([e]);return}if(b.dataset.a==='mais'){const x=stExtra();const i=await ask('Tipo de baixa',(S.etq[id]||{}).nome||'',[...x,'Cancelar']);if(i!=null&&i<x.length)baixa(id,x[i]);return}baixa(id,b.dataset.a)});
 $('#fScan').addEventListener('submit',async ev=>{ev.preventDefault();const c=codeOf($('#scan').value);if(!c)return;const e=S.etq[c];if(!e){const o=S.all.find(x=>x.cod===c);toast(o?`${o.nome}: já teve baixa (${stInfo(o.status)[1].toLowerCase()}).`:'Código não encontrado entre as etiquetas ativas.');$('#scan').value='';return}
-  const i=await ask(e.nome,`${locN(localEtq(e))} · ${consN(e.cons)} · validade ${fdt(e.val)} · ${e.cod}`,['✓ Usado','🗑 Descartado','Cancelar']);if(i===0||i===1){await baixa(c,i===0?'usado':'descartado');$('#scan').value='';$('#scan').focus()}});
+  const i=await ask(e.nome,`${locN(localEtq(e))} · ${consN(e.cons)} · ${e.val?'validade '+fdt(e.val):'sem validade'} · ${e.cod}`,['✓ Usado','🗑 Descartado','Cancelar']);if(i===0||i===1){await baixa(c,i===0?'usado':'descartado');$('#scan').value='';$('#scan').focus()}});
 
 /* ---------- Estoque ---------- */
-function saldos(){return prodList().map(p=>{const a=Object.values(S.etq).filter(e=>e.pid===p.id);const q=a.reduce((s,e)=>s+(num(e.rest??e.qtd)||0),0);const min=num(p.min);const st=!a.length?['p-late','Sem estoque']:(min!=null&&q<min)?['p-tom','Abaixo do mínimo']:['p-ok','OK'];const loc={};for(const e of a){const o=loc[localEtq(e)]??={n:0,q:0,venc:0};o.n++;o.q+=num(e.rest??e.qtd)||0;if(e.val<Date.now())o.venc++}const lim=Date.now()-30*864e5;const uso=S.all.filter(e=>e.pid===p.id&&e.status==='usado'&&e.mov>=lim).reduce((s,e)=>s+(num(e.qtd)||0),0)/30;const ate=uso>0?Date.now()+Math.max(0,(q-(min||0)))/uso*864e5:null;return{p,loc,n:a.length,q,min,st,uso,ate,venc:a.filter(e=>e.val<Date.now()).length}})}
+function saldos(){return prodList().map(p=>{const a=Object.values(S.etq).filter(e=>e.pid===p.id);const q=a.reduce((s,e)=>s+(num(e.rest??e.qtd)||0),0);const min=num(p.min);const st=!a.length?['p-late','Sem estoque']:(min!=null&&q<min)?['p-tom','Abaixo do mínimo']:['p-ok','OK'];const loc={};for(const e of a){const o=loc[localEtq(e)]??={n:0,q:0,venc:0};o.n++;o.q+=num(e.rest??e.qtd)||0;if(venceu(e))o.venc++}const lim=Date.now()-30*864e5;const uso=S.all.filter(e=>e.pid===p.id&&e.status==='usado'&&e.mov>=lim).reduce((s,e)=>s+(num(e.qtd)||0),0)/30;const ate=uso>0?Date.now()+Math.max(0,(q-(min||0)))/uso*864e5:null;return{p,loc,n:a.length,q,min,st,uso,ate,venc:a.filter(venceu).length}})}
 function entradas(){const o=$('#enOri').value,lim=Date.now()-30*864e5;return S.all.filter(e=>e.criado>=lim&&(!o||(e.origem||'producao')===o)).sort((a,b)=>b.criado-a.criado)}
 $('#enOri').addEventListener('change',()=>renderEst());
 $('#fTr').addEventListener('submit',ev=>{ev.preventDefault();rastrear($('#trQ').value)});
-$('#enCsv').addEventListener('click',()=>{const rows=[['data','codigo','produto','grupo','entrada','conservacao','quantidade','unidade','lote','fornecedor','nf','sif','validade','responsavel','situacao']];for(const e of entradas())rows.push([fdt(e.criado),e.cod,e.nome,grpOf(e),e.origem==='recebimento'?'Recebimento':'Produção',consN(e.cons),fnum(e.qtd),e.un,e.lote,e.forn,e.nf,e.sif,fdt(e.val),e.resp,(STN[e.status]||[,'Ativa'])[1]]);baixaCSV('entradas-'+fd(Date.now()).replace(/\//g,'')+'.csv',rows)});
+$('#enCsv').addEventListener('click',()=>{const rows=[['data','codigo','produto','grupo','entrada','conservacao','quantidade','unidade','lote','fornecedor','nf','sif','validade','responsavel','situacao']];for(const e of entradas())rows.push([fdt(e.criado),e.cod,e.nome,grpOf(e),e.origem==='recebimento'?'Recebimento':'Produção',consN(e.cons),fnum(e.qtd),e.un,e.lote,e.forn,e.nf,e.sif,e.val?fdt(e.val):'',e.resp,(STN[e.status]||[,'Ativa'])[1]]);baixaCSV('entradas-'+fd(Date.now()).replace(/\//g,'')+'.csv',rows)});
 $('#sCtl').addEventListener('change',()=>renderEst());$('#sBusca').addEventListener('input',()=>renderEst());
 $('#sLoc').addEventListener('click',ev=>{const b=ev.target.closest('button[data-l]');if(!b)return;S.eLoc=b.dataset.l;renderEst()});
 // onde o produto está: os locais com etiqueta ativa; sem nenhuma, o local de costume
@@ -504,7 +509,7 @@ function renderEst(){renderRd();
   $('#hTab').innerHTML=S.hist.length?`<table class="stack"><thead><tr><th>Quando</th><th>Produto</th><th>Baixa</th><th class="num">Qtd</th><th>Código</th><th>Quem</th></tr></thead><tbody>${S.hist.slice(0,40).map(e=>`<tr><td>${fdt(e.mov)}</td><td>${esc(e.nome)}</td><td><span class="pill ${stInfo(e.status)[0]}">${esc(stInfo(e.status)[1])}</span></td><td class="num">${e.qtd!=null?esc(fnum(e.qtd)+' '+e.un):''}</td><td>${esc(e.cod)}</td><td>${esc(e.baixaPor||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma baixa ainda.</div>';
 }
 $('#cpCompra').addEventListener('click',async()=>{const a=saldos().filter(r=>r.st[0]!=='p-ok');const t=a.length?'Lista de compras / produção - '+fd(Date.now())+'\n'+a.map(r=>`- ${r.p.nome}: tem ${fnum(r.q)} ${r.p.un||''}${r.min!=null?`, mínimo ${fnum(r.min)}`:''}`).join('\n'):'';if(!t){toast('Tudo acima do mínimo.');return}try{await navigator.clipboard.writeText(t);toast('Lista copiada.')}catch{toast('Não consegui copiar neste aparelho.')}});
-$('#csv').addEventListener('click',()=>{const rows=[['codigo','produto','tipo','conservacao','quantidade','unidade','manipulacao','validade','lote','responsavel','local']];for(const e of Object.values(S.etq).sort((a,b)=>a.val-b.val))rows.push([e.cod,e.nome,(S.prod[e.pid]||{}).tipo||'',consN(e.cons),fnum(e.rest??e.qtd),e.un,fdt(e.man),fdt(e.val),e.lote,e.resp,locInfo(localEtq(e))[1]]);baixaCSV('estoque-'+fd(Date.now()).replace(/\//g,'')+'.csv',rows)});
+$('#csv').addEventListener('click',()=>{const rows=[['codigo','produto','tipo','conservacao','quantidade','unidade','manipulacao','validade','lote','responsavel','local']];for(const e of Object.values(S.etq).sort(porVal))rows.push([e.cod,e.nome,(S.prod[e.pid]||{}).tipo||'',consN(e.cons),fnum(e.rest??e.qtd),e.un,fdt(e.man),e.val?fdt(e.val):'',e.lote,e.resp,locInfo(localEtq(e))[1]]);baixaCSV('estoque-'+fd(Date.now()).replace(/\//g,'')+'.csv',rows)});
 
 /* ---------- Contagem ---------- */
 const CK='lapo-contagem';
@@ -528,10 +533,10 @@ function renderCont(){
   <form class="scan" id="fCS"><input id="cScan" placeholder="Leia ou digite o código da etiqueta" aria-label="Código da etiqueta" autocomplete="off"><button type="button" class="cam" data-cam="cScan">Ler com a câmera</button><button class="pri">Contar</button></form>
   <div class="acts" style="margin:0 0 16px"><button type="button" class="pri" id="cFim">Finalizar contagem</button><button type="button" id="cCan">Cancelar</button></div>
   <div class="grid"><div><h3 style="margin-top:0">Lidas</h3><div class="list">${c.lidas.length?c.lidas.slice().reverse().map(l=>`<div class="item ${l.st==='vencida'?'late':l.st==='válida'?'ok':''}" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="n">${esc(l.nome||l.cod)}</div><div class="d">${esc(l.cod)}</div></div><span class="pill ${l.st==='vencida'?'p-late':l.st==='válida'?'p-ok':'p-mid'}">${esc(l.st)}</span></div>`).join(''):'<div class="empty">Nada lido ainda.</div>'}</div></div>
-  <div><h3 style="margin-top:0">Ainda não encontradas</h3><div class="list">${falt.length?falt.sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="n">${esc(e.nome)}</div><div class="d">${esc(e.cod)} · ${esc(consN(e.cons))} · val. ${fdt(e.val)}</div></div></div>`).join(''):'<div class="empty">Tudo encontrado.</div>'}</div></div></div>`;
+  <div><h3 style="margin-top:0">Ainda não encontradas</h3><div class="list">${falt.length?falt.sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="n">${esc(e.nome)}</div><div class="d">${esc(e.cod)} · ${esc(consN(e.cons))} · ${e.val?'val. '+fdt(e.val):'sem validade'}</div></div></div>`).join(''):'<div class="empty">Tudo encontrado.</div>'}</div></div></div>`;
   $('#fCS').onsubmit=ev=>{ev.preventDefault();let cod=codeOf($('#cScan').value);$('#cScan').value='';if(!cod)return;
     if(lid.has(cod)){toast('Esta etiqueta já foi contada.');return}
-    const e=S.etq[cod];const st=!e?'desconhecida':!noEscopo(e,c.escopo)?'fora do escopo':e.val<Date.now()?'vencida':'válida';
+    const e=S.etq[cod];const st=!e?'desconhecida':!noEscopo(e,c.escopo)?'fora do escopo':venceu(e)?'vencida':'válida';
     c.lidas.push({cod,nome:e?e.nome:'',st});saveCont();renderCont();toast(e?`${e.nome}: ${st==='fora do escopo'?'o lugar é '+locInfo(localEtq(e))[1]:st}`:'Código não encontrado entre as etiquetas ativas.');$('#cScan').focus()};
   $('#cCan').onclick=async()=>{const i=await ask('Cancelar a contagem?','O que foi lido até agora será perdido.',['Cancelar contagem','Voltar']);if(i===0){S.cont=null;saveCont();renderCont()}};
   $('#cFim').onclick=async()=>{const i=await ask('Finalizar contagem',`${falt.length} etiqueta(s) não foram encontradas. Quer marcá-las como "não encontrada" e tirá-las do estoque?`,['Finalizar e marcar','Finalizar sem alterar','Voltar']);if(i==null||i===2)return;
@@ -596,7 +601,7 @@ for(const id of['eQtd','eCop','eUn'])$('#'+id).addEventListener('input',ficUpd);
 // dá baixa nos ingredientes (primeiro o que vence antes) e devolve o resumo com custo
 function consomeFicha(pl,ref,skip){const now=Date.now(),out=[];
   for(const x of pl.itens){if(skip&&skip.has(x.pid))continue;let need=x.need,custo=0,conhecido=true;const ing=S.prod[x.pid];const fts=[];
-    const ls=Object.values(S.etq).filter(e=>e.pid===x.pid&&resta(e)>0).sort((a,b)=>a.val-b.val);
+    const ls=Object.values(S.etq).filter(e=>e.pid===x.pid&&resta(e)>0).sort(porVal);
     for(const e of ls){if(need<=1e-9)break;const have=conv(resta(e),e.un,ing.un);const take=Math.min(have,need);need-=take;fts.push({cod:e.cod,q:r3(take)});
       const cu=e.custoUn!=null?e.custoUn/conv(1,e.un,ing.un):x.cu;if(cu!=null)custo+=cu*take;else conhecido=false;
       const left=have-take;const o=left<=1e-9?{...e,rest:0,status:'usado',mov:now,baixaPor:USER,usoEm:ref}:{...e,rest:Math.round(conv(left,ing.un,e.un)*1000)/1000,mov:now,usoEm:ref};
@@ -635,7 +640,7 @@ async function abrirCodigo(cod){
   if(!e){const o=S.all.find(x=>x.cod===cod);toast(o?`${o.nome}: já teve baixa (${stInfo(o.status)[1].toLowerCase()}).`:'Etiqueta não encontrada.');return}
   const em=S.cont&&noEscopo(e,S.cont.escopo);
   const btns=em?['Contar nesta contagem','Usado','Descartado','Origem','Fechar']:['Usado','Descartado','Reimprimir','Origem','Fechar'];
-  const i=await ask(e.nome,`${consN(e.cons)} · validade ${fdt(e.val)} · ${prazo(e.val)[1]} · ${e.cod}`,btns);if(i==null)return;const a=btns[i];
+  const i=await ask(e.nome,`${consN(e.cons)} · ${e.val?'validade '+fdt(e.val)+' · '+prazo(e.val)[1]:'sem validade'} · ${e.cod}`,btns);if(i==null)return;const a=btns[i];
   if(a==='Origem'){mostraOrigem(e);return}if(a==='Usado')baixa(cod,'usado');else if(a==='Descartado')baixa(cod,'descartado');else if(a==='Reimprimir')baixarPDF([e]);
   else if(a.startsWith('Contar')){location.hash='contagem';setTimeout(()=>{const inp=$('#cScan');if(inp){inp.value=cod;inp.form.requestSubmit()}},50)}}
 function checaPend(){if(S.pend&&S.loaded&&!$('#dlg').open&&!$('#qDlg').open){const c=S.pend;S.pend=null;abrirCodigo(c)}}
@@ -713,7 +718,7 @@ function nfRender(){const n=L.nf[S.nfAt];$('#nfT').textContent=`${n.fornNome} ·
     (!r.on?'':`<label>Produto do app</label><input list="insL" data-k="prod" value="${esc(p?S.insRev.get(p.id)||p.nome:'')}" placeholder="Escolha o produto da lista">`+(!p?'':`<div class="row"><div><label>1 ${esc(it.un)} = quantos ${esc(p.un)}?</label><input data-k="f" inputmode="decimal" value="${r.f!=null?esc(fnum(r.f)):''}"></div><div><label>Conservação</label><select data-k="cons">${CONS.map(c=>`<option value="${c[0]}" ${c[0]===r.cons?'selected':''}>${c[1]}</option>`).join('')}</select></div></div>
     <p class="note">Guardar em: <b>${esc(locN(localDe(p,r.cons)))}</b></p>
     <label>${esc(p.un)} em cada etiqueta (separe com ;)${r.f>0?` · nota: ${esc(fnum(r3(it.q*r.f))+' '+p.un)}`:''}</label><input data-k="pes" inputmode="decimal" value="${esc(r.pes)}"><div class="aviso" data-av>${nfAviso(r)}</div>
-    <div class="row"><div><label>Lote</label><input data-k="lote" value="${esc(r.lote)}"></div><div><label>Validade${valPara(p,r.cons,1)?' (vazio = prazo do produto)':''}</label><input data-k="val" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${esc(r.valTxt)}"></div></div>`))+`</div>`}).join('')+
+    <div class="row"><div><label>Lote</label><input data-k="lote" value="${esc(r.lote)}"></div><div><label>Validade${valPara(p,r.cons,1)?' (vazio = prazo do produto)':semValOk(p)?' (opcional)':''}</label><input data-k="val" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${esc(r.valTxt)}"></div></div>`))+`</div>`}).join('')+
   nfChkHtml()+`<div class="nfs"><div class="acts" style="margin-top:0"><button type="button" class="pri" data-salva="1">Salvar e baixar PDF</button><button type="button" data-salva="0">Só salvar no estoque</button></div><p class="note" id="nfTot"></p></div>`;nfTot()}
 /* conferência da entrega: checklist rápido + nota do fornecedor */
 const CHK=[['temp','🌡️ Chegou na temperatura certa'],['emb','📦 Embalagens fechadas e limpas'],['val','📅 Validades boas'],['qtd','⚖️ Quantidade igual à nota'],['hora','🕗 Chegou no horário combinado']];
@@ -759,7 +764,7 @@ async function nfSalvar(pdf){const n=L.nf[S.nfAt];if(!n)return;const now=Date.no
     if(!(r.f>0)){toast(`Preencha quantos ${p.un} tem 1 ${r.it.un} em: ${r.it.nome}`);return}
     const ps=nfQts(r);if(!ps.length){toast('Preencha as quantidades das etiquetas de: '+p.nome);return}if(ps.length>200){toast('Muitas etiquetas em '+p.nome+' (máximo 200).');return}
     const vt=r.valTxt?parseDia(r.valTxt):null;if(r.valTxt&&!vt){toast('Validade inválida em: '+p.nome);return}
-    const val=vt||valPara(p,r.cons,now);if(!val){toast('Falta a validade de: '+p.nome);return}
+    const val=vt||valPara(p,r.cons,now);if(!val&&!semValOk(p)){toast('Falta a validade de: '+p.nome);return}
     const custoUn=Math.round(r.it.vUn/r.f*100)/100;
     for(const q of ps){const id='LP'+uid();list.push({nome:p.nome,pid:p.id,cons:r.cons,qtd:q,un:p.un,man:now,val,lote:r.lote.trim(),resp,forn:n.fornNome,sif:'',vo:vt?isoDia(vt):'',obs:'',origem:'recebimento',nf:n.num,nfChave:n.id,grupo:p.grupo||'',por:USER,preco:Math.round(custoUn*q*100)/100,custoUn,id,cod:id,status:'ativo',criado:now,mov:now})}
     const base=prodUp[p.id]||p;prodUp[p.id]={...base,nfMap:[...(base.nfMap||[]).filter(x=>!(x.cnpj===n.cnpj&&x.cod===r.it.cod)),{cnpj:n.cnpj,cod:r.it.cod,f:r.f}],mov:now}}
