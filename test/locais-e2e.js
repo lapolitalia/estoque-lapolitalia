@@ -57,6 +57,11 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.click('#quem'); await A.click('#qLista button:has-text("Carla")'); await sleep(400);
   await ir('estoque');
   ok(await A.locator('#sLoc button').count() === 6, 'Estoque com todos + 5 locais');
+  const fl = await A.$$eval('#sLoc button', bs => bs.map(b => [b.dataset.l, b.querySelector('img')?.naturalWidth || 0]));
+  ok(fl.filter(([k, w]) => w === 480).map(([k]) => k).join() === 'secos,resf,cong,emb,limp', 'foto da porta carregada nos 5 locais');
+  ok(await A.locator('#sLoc .sim').count() === 1, 'Todos os locais mantém o símbolo');
+  await A.locator('#v-estoque').screenshot({ path: OUT + '/local-fotos.png', style: '#toast{display:none!important}' });
+  await A.setViewportSize({ width: 390, height: 844 }); await sleep(200); await A.screenshot({ path: OUT + '/local-fotos-celular.png', style: '#toast{display:none!important}' }); await A.setViewportSize({ width: 1180, height: 820 });
   const fr = await A.textContent('#sTab tr:has-text("Frango")');
   ok(/resfriamento: 3 kg/.test(fr) && /congelamento: 8 kg/.test(fr) && /11 kg/.test(fr), 'frango aparece nos dois locais, total 11 kg');
   await A.screenshot({ path: OUT + '/local-4-estoque.png' });
