@@ -1,4 +1,4 @@
-// Teste das simplificações: modo equipe x gestor, etiqueta curta, dar baixa, cotações em 4 abas e estoque recolhido.
+// Teste das simplificações: modo equipe x gestor, etiqueta curta, dar baixa, cotações em 5 abas e estoque recolhido.
 // Uso: node test/mock-server.js & ; node test/simples-e2e.js "<link de conexão>" "<chave>"
 const { chromium } = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -52,7 +52,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.click('#quem'); await A.click('#qLista button:has-text("Carla")'); await A.fill('#qPinIn', '1234'); await A.click('#qPinOk'); await sleep(400);
   ok(await A.locator('body.equipe').count() === 0, 'Carla (gestor) vê tudo');
   await A.goto('http://localhost:8080/#cotacoes'); await sleep(600);
-  ok(await A.locator('#cqAbas button').count() === 4, 'Cotações com 4 abas');
+  ok(await A.locator('#cqAbas button').count() === 5, 'Cotações com 5 abas (Painel primeiro)');
   await A.click('#cqAbas button[data-a="pedido"]'); await sleep(300);
   ok(await A.locator('#cq-pedido').isVisible() && await A.locator('#cq-pedidos').isVisible(), 'Pedidos junta fazer e feitos');
   await A.click('#cqAbas button[data-a="cad"]'); await sleep(300);
