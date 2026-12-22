@@ -51,7 +51,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.click('#alertaPreco [data-alta="ok"]'); await sleep(300);
   ok(!(await A.isVisible('#alertaPreco')), '"Já vi" esconde o alerta');
   // Enviar para todos
-  await A.click('#cqAbas button[data-a="rodada"]'); await A.click('#rdNova'); await sleep(600);
+  await A.click('#cqAbas button[data-a="rodada"]:visible, nav a[data-cq="rodada"]:visible'); await A.click('#rdNova'); await sleep(600);
   for (const n of ['Maravilha', 'Sem Fone']) { const c = A.locator('.rdch:has-text("' + n + '")'); if (!(await c.getAttribute('class')).includes(' on')) { await c.click(); await sleep(300) } }
   const nF = await A.locator('.rdch.on').count();
   ok(nF === 3, '3 fornecedores marcados');

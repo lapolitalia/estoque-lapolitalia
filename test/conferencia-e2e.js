@@ -39,7 +39,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(t.includes('1 nota veio diferente') && t.includes('33,60'), 'aviso diz 1 nota e R$ 33,60 a mais: ' + t.trim());
   await A.screenshot({ path: OUT + '/conf1-aviso.png' });
   await A.click('#alertaNF a[data-conf]'); await sleep(800);
-  ok(await A.locator('#cqAbas button[data-a="pedido"].on').count() === 1 && await A.locator('#cq-pedidos').isVisible(), 'clicar no aviso abre Pedidos feitos');
+  ok(await A.locator('#cqAbas button[data-a="pedido"]:visible, nav a[data-cq="pedido"]:visible.on').count() === 1 && await A.locator('#cq-pedidos').isVisible(), 'clicar no aviso abre Pedidos feitos');
   const tab = await A.textContent('#cqPdTab');
   ok(tab.includes('NF 4567: R$ 33,60 a mais') || tab.includes('NF 4567: R$ 33,60 a mais'), 'pedido Santa Clara com diferença');
   ok(tab.includes('pedido 10 kg, veio 8 kg'), 'mostra a quantidade que faltou');

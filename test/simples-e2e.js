@@ -53,13 +53,13 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(await A.locator('body.equipe').count() === 0, 'Carla (gestor) vê tudo');
   await A.goto('http://localhost:8080/#cotacoes'); await sleep(600);
   ok(await A.locator('#cqAbas button').count() === 5, 'Cotações com 5 abas (Painel primeiro)');
-  await A.click('#cqAbas button[data-a="pedido"]'); await sleep(300);
+  await A.click('#cqAbas button[data-a="pedido"]:visible, nav a[data-cq="pedido"]:visible'); await sleep(300);
   ok(await A.locator('#cq-pedido').isVisible() && await A.locator('#cq-pedidos').isVisible(), 'Pedidos junta fazer e feitos');
-  await A.click('#cqAbas button[data-a="cad"]'); await sleep(300);
+  await A.click('#cqAbas button[data-a="cad"]:visible, nav a[data-cq="cad"]:visible'); await sleep(300);
   ok(await A.locator('#cqCad').isVisible() && await A.locator('#cq-fornecedores').isVisible(), 'Cadastros abre em Fornecedores');
   await A.click('#cqCad button[data-a="notas"]'); await sleep(300);
   ok(await A.locator('#cq-notas').isVisible() && !(await A.locator('#cq-fornecedores').isVisible()), 'troca para Notas fiscais');
-  await A.click('#cqAbas button[data-a="comparar"]'); await sleep(300);
+  await A.click('#cqAbas button[data-a="comparar"]:visible, nav a[data-cq="comparar"]:visible'); await sleep(300);
   await A.screenshot({ path: OUT + '/s3-cotacoes.png' });
   await A.goto('http://localhost:8080/#estoque'); await sleep(600);
   ok(await A.locator('#v-estoque details.sec').count() === 5 && !(await A.locator('#dsTab').isVisible()), 'Estoque com seções recolhidas');

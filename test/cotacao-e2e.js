@@ -31,7 +31,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   const A = await novo(browser, { width: 1100, height: 900 });
   await A.goto(link); await A.waitForSelector('#conn[hidden]', { state: 'attached', timeout: 10000 }); await sleep(1500);
   await A.goto('http://localhost:8080/#cotacoes'); await sleep(500);
-  await A.click('#cqAbas button[data-a="rodada"]');
+  await A.click('#cqAbas button[data-a="rodada"]:visible, nav a[data-cq="rodada"]:visible');
   await A.click('#rdNova'); await sleep(600);
   ok(await A.locator('#cqRd tr[data-ri]').count() === 2, 'sugeriu os 2 produtos abaixo do mínimo');
   ok(await A.locator('.rdch.on').count() === 1, 'já marcou o fornecedor que tem preço (Santa Clara)');
