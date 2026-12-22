@@ -236,6 +236,13 @@ nav .ng,nav a.sub{display:none}
   main{padding-top:26px}
 }
 body.equipe nav .ng.g{display:none!important}
+/* conferência da entrega */
+.chk{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}.chk h3{margin:0 0 4px}
+.chkl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:17px}
+.chkb{display:flex;gap:6px;flex:none}.chkb button{min-width:68px;font-size:16px}
+.chkb button.sim{background:var(--ok);color:#fff;border-color:var(--ok)}.chkb button.nao{background:var(--late);color:#fff;border-color:var(--late)}
+.estrelas{display:flex;gap:4px}.estrelas button{font-size:30px;line-height:1;padding:4px 8px;background:none;border:0;color:var(--line);cursor:pointer}.estrelas button.on{color:#e0a100}
+.estr{color:#b88400;white-space:nowrap}
 /* os 5 estoques */
 .loc{display:inline-block;margin:3px 6px 0 0;padding:1px 8px;border-radius:8px;font-size:13px;font-weight:600;color:light-dark(var(--c),var(--ink));background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,var(--card))}
 .loc.vazio{font-weight:400;border-style:dashed;background:none}
