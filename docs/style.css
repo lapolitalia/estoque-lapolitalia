@@ -247,12 +247,15 @@ body.equipe nav .ng.g{display:none!important}
 .loc{display:inline-block;margin:3px 6px 0 0;padding:1px 8px;border-radius:8px;font-size:13px;font-weight:600;color:light-dark(var(--c),var(--ink));background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,var(--card))}
 .loc.vazio{font-weight:400;border-style:dashed;background:none}
 .elocal{margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:16px}
-.slocs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
+.slocs{grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+@media(max-width:700px){.slocs{grid-template-columns:repeat(2,1fr)}}
 .slocs button{padding:0 0 10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
-.slocs img,.slocs .sim{width:100%;aspect-ratio:16/9;margin:0 0 8px;border-bottom:3px solid var(--c)}
+.slocs img,.slocs .sim{width:100%;aspect-ratio:2/3;margin:0 0 8px;border-bottom:4px solid var(--c)}
 .slocs img{object-fit:cover;display:block}
-.slocs .sim{display:grid;place-items:center;font-size:40px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
-.slocs b,.slocs small{padding:0 8px}.slocs b{font-weight:inherit}
+.slocs .sim{display:grid;place-items:center;font-size:48px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.slocs button[data-l=""]{grid-column:1/-1;flex-direction:row;justify-content:center;gap:8px;padding:8px;min-height:48px}
+.slocs button[data-l=""] .sim{width:auto;aspect-ratio:auto;margin:0;border:0;background:none;font-size:22px}
+.slocs b,.slocs small{padding:0 8px}.slocs b{font-weight:inherit;font-size:16px}.slocs small{font-size:13px}
 /* cotação automática */
 .caut summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px}
 .caut h4{margin:14px 0 6px}
