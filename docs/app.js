@@ -306,7 +306,7 @@ $('#camIn').addEventListener('change',async()=>{const f=$('#camIn').files[0];if(
   try{const t=await lerQR(f);if(!t){toast('Não achei o QR code na foto. Tente mais perto e com luz.');return}const cb=fotoCb;fotoCb=null;cb(t)}catch(err){toast('Não consegui ler a foto: '+(err&&err.message||'erro'))}});
 
 /* ---------- tela Etiquetar ---------- */
-const GICO={'Produtos de limpeza':'🧽','Grãos':'🌾','Carnes bovinas':'🥩','Suínos':'🥓','Frango':'🍗','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes congelados':'🥦','Conservas':'🥫','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
+const GICO={'Produtos de limpeza':'🧽','Grãos':'🌾','Carnes bovinas':'🥩','Suínos':'🥓','Frango':'🍗','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes pré-cozidos':'🥦','Legumes congelados':'🥦','Conservas':'🥫','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
 const thumb=(p,cls='')=>p&&p.mini?`<img class="th ${cls}" src="${esc(p.mini)}" alt="">`:`<span class="th ${cls}" aria-hidden="true">${GICO[p&&p.grupo]||'🍽️'}</span>`;
 const prodList=()=>Object.values(S.prod).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
 function valPara(p,cons,man){if(!p||!p.val)return null;const v=num(p.val[cons]);if(v==null)return null;return man+(cons==='quente'?v*36e5:v*864e5)}
@@ -327,7 +327,7 @@ function frescoMan(){if(S.manEd)return;const now=Date.now();$('#eMan').value=dtL
 /* ---------- escolha do produto por setor ---------- */
 const SETORES=[
   ['gado','🐄','Carnes de gado',['Carnes bovinas']],['frango','🐔','Carnes de frango',['Frango']],['porco','🐷','Carne de porco',['Suínos']],
-  ['peixe','🐟','Peixes',['Peixes e frutos do mar']],['lat','🧀','Laticínios',['Laticínios']],['hort','🥬','Hortifrúti',['Hortifrúti','Legumes congelados']],
+  ['peixe','🐟','Peixes',['Peixes e frutos do mar']],['lat','🧀','Laticínios',['Laticínios']],['hort','🥬','Hortifrúti',['Hortifrúti','Legumes pré-cozidos','Legumes congelados']],
   ['temp','🧂','Temperos',['Temperos']],['graos','🌾','Grãos',['Grãos']],['ins','🛒','Insumos',['Mercearia e secos','Conservas','Sementes e castanhas']],['emb','📦','Embalagens',['Embalagens']],['limp','🧽','Limpeza',[G_LIMP]],
   ['precheio','🥟','Recheios',['Recheios']],['pcob','🍮','Coberturas',['Cremes, caldas e coberturas']],['pmolho','🍅','Molhos',['Molhos']],
   ['pmassa','🍝','Massas',['Massas','Massas recheadas e lasanhas']],['pprato','🍲','Pratos',['Pratos e acompanhamentos','Sopas e caldos','Marmitas']],
