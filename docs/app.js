@@ -13,7 +13,7 @@ const consN=k=>(CONS.find(c=>c[0]===k)||[k,k])[1];
 /* ---------- os 5 estoques da empresa ---------- */
 // O local não é gravado na etiqueta: sai do produto e da conservação, então o que já está no estoque aparece no lugar certo
 // e o mesmo produto pode estar em dois locais (parte resfriada, parte congelada).
-const LOCAIS=[['secos','Insumos secos','🌾','#b07d2b'],['resf','Câmara fria de resfriamento','🧊','#1f6fb2'],['cong','Câmara fria de congelamento','❄️','#3b3f9e'],['emb','Embalagens','📦','#5f6b75'],['limp','Produtos de limpeza','🧽','#2e8b57']];
+const LOCAIS=[['secos','Sala Insumos secos','🌾','#b07d2b'],['resf','Câmara fria de resfriamento','🧊','#1f6fb2'],['cong','Câmara fria de congelamento','❄️','#3b3f9e'],['emb','Sala Embalagens','📦','#5f6b75'],['limp','Sala Produtos de limpeza','🧽','#2e8b57']];
 // foto da porta de cada local (docs/locais/<local>.jpg, 600 x 900); se não abrir, aparece o símbolo
 const locInfo=k=>LOCAIS.find(l=>l[0]===k)||LOCAIS[0];
 const locN=k=>locInfo(k)[2]+' '+locInfo(k)[1];
