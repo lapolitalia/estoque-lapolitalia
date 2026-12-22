@@ -264,3 +264,7 @@ body.equipe nav .ng.g{display:none!important}
 .cach input.caq{width:72px;padding:6px 8px;margin:0;text-align:right}
 .cach small{color:var(--mut)}
 .cachs button small{color:var(--mut);font-weight:400}
+/* Estoque: um botão por grupo; no celular a fileira rola para o lado */
+.sgrp{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.sgrp button{padding:8px 14px;min-height:44px;border-radius:99px;font-size:16px;white-space:nowrap}.sgrp small{opacity:.7;margin-left:3px}
+.sgrp button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+@media(max-width:700px){.sgrp{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.sgrp button{flex:none}}
