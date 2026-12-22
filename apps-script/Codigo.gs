@@ -307,6 +307,14 @@ function importarNotas() {
   return ops.length;
 }
 
+/** Nome do fornecedor na nota: o nome fantasia, ou a razão social quando o fantasia não diz quem é ("170", "********", "MATRIZ"). */
+function nomeEmit_(fant, razao) {
+  function limpo(t) { t = String(t || ''); for (var i = 0; i < 3; i++) t = t.replace(/&amp;/gi, '&'); return t.replace(/\s+/g, ' ').trim(); }
+  var f = limpo(fant), r = limpo(razao);
+  var util = f.replace(/\b(matriz|filial|loja|business place|nome fantasia|fantasia|sem nome|nao informado|não informado)\b/gi, '').replace(/[^a-zà-ú]/gi, '');
+  return util.length >= 2 ? f : (r || f);
+}
+
 function lerXmlNFe_(txt) {
   var doc = XmlService.parse(txt), raiz = doc.getRootElement();
   var ns = XmlService.getNamespace('http://www.portalfiscal.inf.br/nfe');
@@ -332,7 +340,7 @@ function lerXmlNFe_(txt) {
   var dh = tx(ide, 'dhEmi') || tx(ide, 'dEmi');
   return {
     id: chave, chave: chave, num: tx(ide, 'nNF'), serie: tx(ide, 'serie'), emi: dh ? new Date(dh).getTime() : Date.now(),
-    cnpj: tx(emit, 'CNPJ') || tx(emit, 'CPF'), fornNome: tx(emit, 'xFant') || tx(emit, 'xNome'),
+    cnpj: tx(emit, 'CNPJ') || tx(emit, 'CPF'), fornNome: nomeEmit_(tx(emit, 'xFant'), tx(emit, 'xNome')), razao: nomeEmit_('', tx(emit, 'xNome')),
     vNF: Number(tx(tot, 'vNF')) || 0, nItens: itens.length, itens: itens, recebida: false, mov: Date.now()
   };
 }

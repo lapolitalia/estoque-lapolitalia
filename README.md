@@ -29,6 +29,10 @@ Para ligar no servidor (uma vez):
 3. Execute `importarHistoricoNotas`: lê os XMLs do marcador COMPRAS/NFE desde 01/01/2026, cadastra os fornecedores e grava os preços na aba `precos_nf`. Se ele pausar por tempo, execute de novo que continua de onde parou.
 4. No app: Cotações > Notas fiscais > ligue cada item da nota ao produto do app (uma vez só). As notas novas entram sozinhas pela leitura automática de 15 em 15 minutos.
 
+O nome do fornecedor nas notas, nos itens das notas e na etiqueta é o do cadastro (Cotações > Cadastros > Fornecedores), achado pelo CNPJ.
+Sem cadastro, vale o nome fantasia da nota, ou a razão social quando o fantasia não diz quem é ("170", "********", "MATRIZ").
+Teste: `node test/nome-fornecedor-e2e.js <link de conexão> <chave>`.
+
 ### Cotação da semana (link para o fornecedor)
 
 Em **Cotações > Cotação da semana** você monta a lista do que quer comprar (o app sugere o que está abaixo do mínimo),
