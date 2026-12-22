@@ -12,7 +12,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   P('L1', 'Farinha de trigo', 'Insumos', 'kg', 'ambiente', { min: 20 });
   P('L2', 'Frango desfiado', 'Carne de Frango', 'kg', 'resfriado', { nfMap: [{ cnpj: '1', cod: 'F', f: 1 }] });
   P('L3', 'Marmita 500 ml', 'Embalagens', 'un', 'ambiente');
-  P('L4', 'Detergente neutro', 'Produtos de limpeza', 'L', 'ambiente');
+  P('L4', 'Detergente neutro', 'Produtos de limpeza', 'L', 'ambiente'); // nome antigo do grupo: continua indo para a sala de limpeza
   P('L5', 'Ervilha', 'Legumes pré-cozidos', 'kg', 'congelado');
   P('L6', 'Queijo muçarela', 'Laticínios', 'kg', 'resfriado', { mini: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' });
   P('L7', 'Molho bolonhesa', 'Molhos', 'kg', 'resfriado', { tipo: 'Pré-preparo' });

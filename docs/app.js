@@ -13,17 +13,18 @@ const consN=k=>(CONS.find(c=>c[0]===k)||[k,k])[1];
 /* ---------- os 5 estoques da empresa ---------- */
 // O local não é gravado na etiqueta: sai do produto e da conservação, então o que já está no estoque aparece no lugar certo
 // e o mesmo produto pode estar em dois locais (parte resfriada, parte congelada).
-const LOCAIS=[['secos','Sala Insumos secos','🌾','#b07d2b'],['resf','Câmara fria de resfriamento','🧊','#1f6fb2'],['cong','Câmara fria de congelamento','❄️','#3b3f9e'],['emb','Sala Embalagens','📦','#5f6b75'],['limp','Sala Produtos de limpeza','🧽','#2e8b57']];
+const LOCAIS=[['secos','Sala Insumos secos','🌾','#b07d2b'],['resf','Câmara fria de resfriamento','🧊','#1f6fb2'],['cong','Câmara fria de congelamento','❄️','#3b3f9e'],['emb','Sala Embalagens','📦','#5f6b75'],['limp','Sala Material de Limpeza','🧽','#2e8b57']];
 // foto da porta de cada local (docs/locais/<local>.jpg, 600 x 900); se não abrir, aparece o símbolo
 const locInfo=k=>LOCAIS.find(l=>l[0]===k)||LOCAIS[0];
 const locN=k=>locInfo(k)[2]+' '+locInfo(k)[1];
 const LCONS={congelado:'cong',resfriado:'resf',descongelando:'resf'};
-const G_LIMP='Produtos de limpeza',G_PRE='Pré Preparo';
+const G_LIMP='Material de Limpeza',G_LIMP0='Produtos de limpeza',G_PRE='Pré Preparo';
+const ehLimp=g=>g===G_LIMP||g===G_LIMP0; // o nome antigo continua valendo
 function localDe(p,cons){p=p||{};const pad=p.pad||'resfriado';cons=cons||pad;
   if(p.loc&&cons===pad)return p.loc;
-  if(p.grupo===G_LIMP)return'limp';if(p.grupo==='Embalagens')return'emb';
+  if(ehLimp(p.grupo))return'limp';if(p.grupo==='Embalagens')return'emb';
   return LCONS[cons]||'secos'}
-const semValOk=p=>!!p&&(p.grupo===G_LIMP||p.grupo==='Embalagens');
+const semValOk=p=>!!p&&(ehLimp(p.grupo)||p.grupo==='Embalagens');
 const localEtq=e=>localDe(S.prod[e.pid]||{grupo:e.grupo},e.cons);
 const DEFCFG={impressora:'Elgin L42 PRO FULL',balanca:'Urano UR 10000 Light',balMin:2,balE:.1,nome:'Lapolitália',cnpj:'',fone:'',end:'Passo Fundo - RS',resp:'',tam:'60x60',w:60,h:60,folha:'rolo',qr:true,perguntar:true};
 const S={prod:{},etq:{},hist:[],cfg:{...DEFCFG},cons:'resfriado',filtro:'todos',editP:null,loaded:false,all:[],sel:new Set(),ori:'producao',contagens:[],cont:null,online:null};
@@ -306,7 +307,7 @@ $('#camIn').addEventListener('change',async()=>{const f=$('#camIn').files[0];if(
   try{const t=await lerQR(f);if(!t){toast('Não achei o QR code na foto. Tente mais perto e com luz.');return}const cb=fotoCb;fotoCb=null;cb(t)}catch(err){toast('Não consegui ler a foto: '+(err&&err.message||'erro'))}});
 
 /* ---------- tela Etiquetar ---------- */
-const GICO={'Pré Preparo':'👩‍🍳','Produtos de limpeza':'🧽','Grãos':'🌾','Carne de Gado':'🥩','Carnes bovinas':'🥩','Carne de Porco':'🥓','Carnes suínas':'🥓','Suínos':'🥓','Carne de Frango':'🍗','Carnes de frango':'🍗','Frango':'🍗','Carne de Peixe':'🐟','Carnes de peixe':'🐟','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes pré-cozidos':'🥦','Legumes congelados':'🥦','Conservas':'🥫','Insumos':'🌾','Insumos secos':'🌾','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
+const GICO={'Pré Preparo':'👩‍🍳','Material de Limpeza':'🧽','Produtos de limpeza':'🧽','Grãos':'🌾','Carne de Gado':'🥩','Carnes bovinas':'🥩','Carne de Porco':'🥓','Carnes suínas':'🥓','Suínos':'🥓','Carne de Frango':'🍗','Carnes de frango':'🍗','Frango':'🍗','Carne de Peixe':'🐟','Carnes de peixe':'🐟','Peixes e frutos do mar':'🐟','Laticínios':'🧀','Hortifrúti':'🥬','Legumes pré-cozidos':'🥦','Legumes congelados':'🥦','Conservas':'🥫','Insumos':'🌾','Insumos secos':'🌾','Mercearia e secos':'🌾','Temperos':'🧂','Sementes e castanhas':'🌰','Embalagens':'📦','Molhos':'🍅','Massas':'🍝','Massas recheadas e lasanhas':'🍝','Recheios':'🥟','Cremes, caldas e coberturas':'🍮','Bolos e cucas':'🍰','Sobremesas e doces':'🍨','Salgados e biscoitos':'🥐','Pães':'🍞','Pizzas':'🍕','Sopas e caldos':'🍲','Marmitas':'🍱','Papinhas':'🥣','Pratos e acompanhamentos':'🍛'};
 const thumb=(p,cls='')=>p&&p.mini?`<img class="th ${cls}" src="${esc(p.mini)}" alt="">`:`<span class="th ${cls}" aria-hidden="true">${(p&&p.grupo===G_PRE&&GICO[p.sub])||GICO[p&&p.grupo]||'🍽️'}</span>`;
 const prodList=()=>Object.values(S.prod).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
 function valPara(p,cons,man){if(!p||!p.val)return null;const v=num(p.val[cons]);if(v==null)return null;return man+(cons==='quente'?v*36e5:v*864e5)}
@@ -328,7 +329,7 @@ function frescoMan(){if(S.manEd)return;const now=Date.now();$('#eMan').value=dtL
 const SETORES=[
   ['gado','🐄','Carne de gado',['Carne de Gado','Carnes bovinas']],['frango','🐔','Carne de frango',['Carne de Frango','Carnes de frango','Frango']],['porco','🐷','Carne de porco',['Carne de Porco','Carnes suínas','Suínos']],
   ['peixe','🐟','Carne de peixe',['Carne de Peixe','Carnes de peixe','Peixes e frutos do mar']],['lat','🧀','Laticínios',['Laticínios']],['hort','🥬','Hortifrúti',['Hortifrúti','Legumes pré-cozidos','Legumes congelados']],
-  ['temp','🧂','Temperos',['Temperos']],['graos','🌾','Grãos',['Grãos']],['ins','🛒','Insumos',['Insumos','Insumos secos','Mercearia e secos','Conservas','Sementes e castanhas']],['emb','📦','Embalagens',['Embalagens']],['limp','🧽','Limpeza',[G_LIMP]],
+  ['temp','🧂','Temperos',['Temperos']],['graos','🌾','Grãos',['Grãos']],['ins','🛒','Insumos',['Insumos','Insumos secos','Mercearia e secos','Conservas','Sementes e castanhas']],['emb','📦','Embalagens',['Embalagens']],['limp','🧽','Limpeza',[G_LIMP,G_LIMP0]],
   ['precheio','🥟','Recheios',['Recheios']],['pcob','🍮','Coberturas',['Cremes, caldas e coberturas']],['pmolho','🍅','Molhos',['Molhos']],
   ['pmassa','🍝','Massas',['Massas','Massas recheadas e lasanhas']],['pprato','🍲','Pratos',['Pratos e acompanhamentos','Sopas e caldos','Marmitas']],
   ['pdoce','🍰','Doces',['Sobremesas e doces','Bolos e cucas']],['psalg','🥐','Salgados',['Salgados e biscoitos']],['ppre','👩‍🍳','Pré Preparo',[G_PRE]]];

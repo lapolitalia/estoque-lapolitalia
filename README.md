@@ -8,15 +8,15 @@ Acesso: um link/QR de conexão da empresa liga cada aparelho uma vez. Para corta
 
 ## Os 5 estoques (locais)
 
-Sala Insumos secos, câmara fria de resfriamento, câmara fria de congelamento, Sala Embalagens e Sala Produtos de limpeza. O app descobre o
-local sozinho: grupo "Produtos de limpeza" ou "Embalagens" vai para a sala do mesmo nome; o resto vai pela conservação da
+Sala Insumos secos, câmara fria de resfriamento, câmara fria de congelamento, Sala Embalagens e Sala Material de Limpeza. O app descobre o
+local sozinho: grupo "Material de Limpeza" ou "Embalagens" vai para a sala do mesmo nome; o resto vai pela conservação da
 etiqueta (congelado, resfriado/descongelando, ambiente). Nada é gravado na etiqueta, então o que já estava no estoque também
 aparece no local certo. Para um produto que fica em outro lugar, use **Produtos > Onde fica guardado**.
 Teste: `node test/locais-e2e.js <link de conexão> <chave>`.
 
 A tela Estoque separa insumos comprados de manipulados na cozinha pelo campo Tipo do produto (Insumo x Pré-preparo e Pronto da cozinha). Os botões de grupo (Hortifrúti, Carnes…) mostram só os produtos daquele grupo e somam com tipo, local e busca.
 
-Os grupos Produtos de limpeza e Embalagens não exigem validade (etiqueta e nota). Sem data, o item nunca conta como vencido.
+Os grupos Material de Limpeza e Embalagens não exigem validade (etiqueta e nota). Sem data, o item nunca conta como vencido.
 Teste: `node test/sem-validade-e2e.js <link de conexão> <chave>`.
 
 ## Cotações e pedidos de compra
