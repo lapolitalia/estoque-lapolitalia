@@ -13,7 +13,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   P('L2', 'Frango desfiado', 'Frango', 'kg', 'resfriado', { nfMap: [{ cnpj: '1', cod: 'F', f: 1 }] });
   P('L3', 'Marmita 500 ml', 'Embalagens', 'un', 'ambiente');
   P('L4', 'Detergente neutro', 'Produtos de limpeza', 'L', 'ambiente');
-  P('L5', 'Ervilha', 'Legumes congelados', 'kg', 'congelado');
+  P('L5', 'Ervilha', 'Legumes pré-cozidos', 'kg', 'congelado');
   P('L6', 'Queijo muçarela', 'Laticínios', 'kg', 'resfriado', { mini: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' });
   P('L7', 'Molho bolonhesa', 'Molhos', 'kg', 'resfriado', { tipo: 'Pré-preparo' });
   P('L8', 'Lasanha pronta', 'Massas', 'kg', 'congelado', { tipo: 'Pronto da cozinha' });
