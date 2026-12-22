@@ -223,7 +223,7 @@ button.grande{flex:1 1 100%;min-height:64px;font-size:22px}
 .rdtodos{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 /* menu: grupos só aparecem no menu lateral (computador) */
 nav .ng,nav a.sub{display:none}
-@media(min-width:1100px){
+@media(min-width:1280px){
   body{padding-left:240px}
   header{position:fixed;left:0;top:0;bottom:0;width:240px;padding:20px 14px;overflow-y:auto;display:flex;flex-direction:column}
   .top{flex-direction:column;align-items:flex-start;gap:10px}.top .sp{display:none}.top h1.marca{flex-direction:column;align-items:flex-start;gap:2px}.marca img{height:62px}.marca span{padding:0;font-size:17px}

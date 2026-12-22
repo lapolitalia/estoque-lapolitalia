@@ -24,7 +24,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     { col: 'produtos', id: 'S1', obj: { id: 'S1', nome: 'Nata', grupo: 'Laticínios', tipo: 'Insumo', un: 'kg', min: 20, pad: 'resfriado', val: { resfriado: 10 } } },
     { col: 'produtos', id: 'S2', obj: { id: 'S2', nome: 'Queijo Mussarela', grupo: 'Laticínios', tipo: 'Insumo', un: 'kg', min: 15, pad: 'resfriado', val: { resfriado: 10 } } },
     { col: 'fornecedores', id: 'F1', obj: { nome: 'Santa Clara', fone: '(54) 99999-1111', contato: 'Ana' } },
-    { col: 'fornecedores', id: 'F2', obj: { nome: 'Maravilha', fone: '(54) 99999-2222' } },
+    { col: 'fornecedores', id: 'F2', obj: { nome: 'Maravilha', fone: '(54) 99999-2222', pedMin: 1000, prazoEnt: 2, prazoPag: '14 dias' } },
     { col: 'cotacoes', id: 'C1', obj: { pid: 'S1', nome: 'Nata', fid: 'F1', fnome: 'Santa Clara', preco: 20.31, un: 'kg', data: now - 20 * 864e5 } }
   ]);
   const browser = await chromium.launch();
@@ -70,12 +70,14 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok((await A.textContent('#cqRd')).includes('R$ 19,90/kg'), 'converte o preço do balde para kg');
   const it = JSON.parse(sheets.rodadas[1][3]).itens.find(i => i.pid === 'S1');
   ok(it.f === 3.5 && it.q === 6 && it.emb === 'balde 3,5 kg', 'embalagem, fator e quantidade salvos');
+  ok((await A.textContent('#cqRd')).includes('Maravilha: R$ 447,00 escolhido, abaixo do pedido mínimo de R$ 1.000,00'), 'avisa pedido mínimo na cotação');
   await A.screenshot({ path: OUT + '/rd4-respostas.png', fullPage: true });
   await A.click('#rdFecha'); await A.click('#dA button:has-text("Fechar pedido")'); await sleep(800);
   ok(await A.isVisible('#cq-pedido'), 'foi para Fazer pedido');
   const res = await A.textContent('#cqRes');
   ok(res.includes('Santa Clara') && res.includes('Maravilha'), 'pedido separado por fornecedor');
   ok(res.includes('R$ 417,90') && res.includes('21 kg'), 'Santa Clara: 6 baldes = 21 kg, total R$ 417,90');
+  ok(res.includes('Abaixo do pedido mínimo de R$ 1.000,00') && res.includes('entrega em 2 dias · paga em 14 dias'), 'pedido mostra condições e aviso de mínimo');
   await A.screenshot({ path: OUT + '/rd5-pedido.png', fullPage: true });
   await sleep(1500);
   // cotação fechada não aceita mais resposta
