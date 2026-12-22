@@ -15,6 +15,8 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   P('L4', 'Detergente neutro', 'Produtos de limpeza', 'L', 'ambiente');
   P('L5', 'Ervilha', 'Legumes congelados', 'kg', 'congelado');
   P('L6', 'Queijo muçarela', 'Laticínios', 'kg', 'resfriado');
+  P('L7', 'Molho bolonhesa', 'Molhos', 'kg', 'resfriado', { tipo: 'Pré-preparo' });
+  P('L8', 'Lasanha pronta', 'Massas', 'kg', 'congelado', { tipo: 'Pronto da cozinha' });
   const E = (cod, pid, nome, cons, qtd, un, dias) => ops.push({ col: 'etiquetas', id: cod, obj: { id: cod, cod, pid, nome, cons, qtd, un, man: now, val: now + dias * D, lote: '221226', status: 'ativo', criado: now, mov: now, origem: 'recebimento' } });
   E('LPAAAAA2', 'L1', 'Farinha de trigo', 'ambiente', 25, 'kg', 180);
   E('LPAAAAA3', 'L2', 'Frango desfiado', 'resfriado', 3, 'kg', 4);
@@ -59,13 +61,23 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(/resfriamento: 3 kg/.test(fr) && /congelamento: 8 kg/.test(fr) && /11 kg/.test(fr), 'frango aparece nos dois locais, total 11 kg');
   await A.screenshot({ path: OUT + '/local-4-estoque.png' });
   await A.click('#sLoc button[data-l="cong"]'); await sleep(200);
-  ok(await A.locator('#sTab tbody tr').count() === 2, 'filtro congelamento: 2 produtos');
+  ok(await A.locator('#sTab tbody tr').count() === 3, 'filtro congelamento: 3 produtos');
   ok(/8 kg/.test(await A.textContent('#sTab tr:has-text("Frango") td:nth-child(6)')), 'quantidade aqui: 8 kg');
   await A.click('#sLoc button[data-l="resf"]'); await sleep(200);
   ok(/Sem estoque/.test(await A.textContent('#sTab tr:has-text("muçarela")')), 'produto sem estoque aparece no local de costume');
   await A.click('#sLoc button[data-l=""]'); await A.fill('#sBusca', 'mucarela'); await sleep(200);
   ok(await A.locator('#sTab tbody tr').count() === 1, 'busca sem acento acha o produto');
   await A.fill('#sBusca', '');
+  // insumos x manipulados
+  ok(await A.locator('#sTab section[data-tipo=ins] tbody tr').count() === 6 && await A.locator('#sTab section[data-tipo=man] tbody tr').count() === 2, 'Tudo: 6 insumos e 2 manipulados em blocos separados');
+  await A.screenshot({ path: OUT + '/tipo-1-tudo.png', fullPage: true });
+  await A.click('#sTipo button[data-t="man"]'); await sleep(200);
+  ok(await A.locator('#sTab tbody tr').count() === 2 && /0 etiquetas/.test(await A.textContent('#sLoc button[data-l=""]')), 'só manipulados, com os locais contando só eles');
+  await A.click('#sLoc button[data-l="cong"]'); await sleep(200);
+  ok(await A.locator('#sTab tbody tr').count() === 1 && /Lasanha/.test(await A.textContent('#sTab')), 'manipulados + congelamento: só a lasanha');
+  await A.click('#sTipo button[data-t="ins"]'); await sleep(200);
+  ok(await A.locator('#sTab tbody tr').count() === 2 && !/Lasanha/.test(await A.textContent('#sTab')), 'insumos + congelamento: frango e ervilha');
+  await A.click('#sTipo button[data-t=""]'); await A.click('#sLoc button[data-l=""]');
   // cadastro: mudar o local e não perder a ligação com a nota
   await ir('produtos');
   await A.click('#pTab button[data-ed="L2"]'); ok((await A.textContent('#pLoc option:first-child')).includes('resfriamento'), 'cadastro mostra o local automático');
