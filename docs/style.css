@@ -236,3 +236,8 @@ nav .ng,nav a.sub{display:none}
   main{padding-top:26px}
 }
 body.equipe nav .ng.g{display:none!important}
+/* os 5 estoques */
+.loc{display:inline-block;margin:3px 6px 0 0;padding:1px 8px;border-radius:8px;font-size:13px;font-weight:600;color:light-dark(var(--c),var(--ink));background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,var(--card))}
+.loc.vazio{font-weight:400;border-style:dashed;background:none}
+.elocal{margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:16px}
+.slocs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:18px}

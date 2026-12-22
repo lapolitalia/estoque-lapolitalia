@@ -65,6 +65,7 @@
           <label class="fvok" style="margin-top:0"><input type="checkbox" id="ficOk" checked> Dar baixa nos ingredientes da ficha técnica</label>
           <div id="ficL"></div>
         </div>
+        <p class="elocal" id="eLocal" hidden></p>
         <p class="note" id="eResumo"></p>
         <details id="eMaisOp" class="maisop"><summary>Mais opções (datas, lote, fornecedor, rendimento, observação)</summary>
         <div class="row">
@@ -110,7 +111,7 @@
     <form class="scan scanbig" id="fScan"><input id="scan" placeholder="Digite ou leia o código da etiqueta para dar baixa" aria-label="Código da etiqueta"><button type="button" class="cam" data-cam="scan">📷 Ler etiqueta</button><button class="pri">Baixar</button></form>
     <div class="tiles tiles3" id="vTiles"></div>
     <div class="seg" id="vFil" style="margin-bottom:10px"></div>
-    <details class="maisop" style="margin:0 0 12px"><summary>Filtrar por grupo ou data</summary><div class="row" style="max-width:640px"><div><label for="vGrp">Grupo</label><select id="vGrp"></select></div><div><label for="vAte">Vence até (data)</label><input id="vAte" type="date"></div></div></details>
+    <details class="maisop" style="margin:0 0 12px"><summary>Filtrar por local, grupo ou data</summary><div class="row" style="max-width:860px"><div><label for="vLoc">Onde está guardado</label><select id="vLoc"></select></div><div><label for="vGrp">Grupo</label><select id="vGrp"></select></div><div><label for="vAte">Vence até (data)</label><input id="vAte" type="date"></div></div></details>
     <div class="bulk" id="vBulk" hidden><b id="vSelN"></b><button type="button" class="sm" data-b="pdf">Reimprimir</button><button type="button" class="sm" data-b="usado">Usado</button><button type="button" class="sm" data-b="descartado">Descartado</button><span id="vBulkX" style="display:contents"></span><button type="button" class="sm" data-b="excluir">Excluir</button><button type="button" class="sm" data-b="limpar">Limpar seleção</button></div>
     <div id="vList"></div>
   </section>
@@ -121,8 +122,10 @@
   </section>
 
   <section class="view" id="v-estoque">
-    <h2>Estoque por produto</h2>
+    <h2>Estoque por local</h2>
+    <div class="pkset slocs" id="sLoc"></div>
     <div class="tiles" id="sTiles"></div>
+    <input id="sBusca" type="search" placeholder="🔎 Onde está? Busque o produto pelo nome" aria-label="Buscar produto no estoque" style="margin:0 0 12px">
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0 0 12px"><input type="checkbox" id="sCtl" style="width:22px;min-height:22px"> Mostrar só os itens controlados</label>
     <div class="acts" style="margin:0 0 14px"><button id="cpCompra">Copiar lista de compras</button><button id="csv">Baixar planilha (CSV)</button></div>
     <div id="sTab"></div>
@@ -232,6 +235,8 @@
         </div>
         <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:14px"><input type="checkbox" id="pCtl" style="width:22px;min-height:22px"> Item controlado (de maior valor: acompanhar no painel e na previsão de compra)</label>
         <label for="pPad">Conservação padrão</label><select id="pPad"></select>
+        <label for="pLoc">Onde fica guardado</label><select id="pLoc"></select>
+        <p class="note" style="margin-top:4px">No automático, o app usa o grupo e a conservação. Escolha um local só se este produto fica em outro lugar.</p>
         <h3>Validade depois de manipulado</h3>
         <div class="row">
           <div><label for="v-congelado">Congelado (dias)</label><input id="v-congelado" inputmode="numeric"></div>
