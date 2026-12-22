@@ -14,6 +14,8 @@ etiqueta (congelado, resfriado/descongelando, ambiente). Nada é gravado na etiq
 aparece no local certo. Para um produto que fica em outro lugar, use **Produtos > Onde fica guardado**.
 Teste: `node test/locais-e2e.js <link de conexão> <chave>`.
 
+A tela Estoque separa insumos comprados de manipulados na cozinha pelo campo Tipo do produto (Insumo x Pré-preparo e Pronto da cozinha).
+
 Os grupos Produtos de limpeza e Embalagens não exigem validade (etiqueta e nota). Sem data, o item nunca conta como vencido.
 Teste: `node test/sem-validade-e2e.js <link de conexão> <chave>`.
 
