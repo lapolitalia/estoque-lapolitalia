@@ -206,7 +206,8 @@
           <label for="cqFNome">Nome</label><input id="cqFNome" list="cqFSug" required><datalist id="cqFSug"></datalist>
           <div class="row"><div><label for="cqFCnpj">CNPJ</label><input id="cqFCnpj" inputmode="numeric"></div><div><label for="cqFCont">Contato (vendedor)</label><input id="cqFCont" placeholder="ex.: Carlos"></div></div>
           <div class="row"><div><label for="cqFFone">WhatsApp</label><input id="cqFFone" inputmode="tel" placeholder="(54) 99999-9999"></div><div><label for="cqFMail">E-mail</label><input id="cqFMail" inputmode="email" placeholder="vendas@fornecedor.com.br"></div></div>
-          <label for="cqFObs">Observações (dia de entrega, pedido mínimo, prazo)</label><input id="cqFObs">
+          <div class="row"><div><label for="cqFEnt">Prazo de entrega (dias)</label><input id="cqFEnt" inputmode="numeric" placeholder="ex.: 1"></div><div><label for="cqFPag">Prazo de pagamento</label><input id="cqFPag" placeholder="ex.: à vista, 14 dias" list="cqFPagL"><datalist id="cqFPagL"><option value="À vista"><option value="7 dias"><option value="14 dias"><option value="21 dias"><option value="28 dias"><option value="30 dias"></datalist></div><div><label for="cqFMin">Pedido mínimo (R$)</label><input id="cqFMin" inputmode="decimal" placeholder="0,00"></div></div>
+          <label for="cqFObs">Observações (dia da semana que entrega, etc.)</label><input id="cqFObs">
           <div class="acts"><button class="pri">Salvar fornecedor</button><button type="button" id="cqFLimpa">Limpar</button><button type="button" id="cqFDel" hidden>Excluir</button></div>
         </form>
       </div>
