@@ -1,0 +1,50 @@
+// Teste: os prazos do cadastro valem só para o que é aberto ou manipulado na empresa.
+// No recebimento, produto fechado pede a data da embalagem e hortifrúti inteiro pode ficar sem validade.
+// Uso: node test/mock-server.js & ; node test/fechado-e2e.js "<link de conexão>" "<chave>"
+const { chromium } = require('playwright');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = process.env.OUT || '/tmp';
+const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok -', m); };
+(async () => {
+  const [link, key] = process.argv.slice(2), now = Date.now(), D = 864e5, ch = '8'.repeat(44);
+  const post = ops => fetch('http://localhost:8080/macros/s/TESTE/exec', { method: 'POST', body: JSON.stringify({ k: key, ops }) }).then(r => r.json());
+  const ops = [{ col: 'config', id: 'geral', obj: { nome: 'Lapolitália', w: 60, h: 75, equipe: [{ n: 'Carla', g: true }] } }];
+  const P = (id, nome, grupo, x = {}) => ops.push({ col: 'produtos', id, obj: { id, nome, grupo, tipo: 'Insumo', un: 'kg', pad: 'resfriado', val: { resfriado: 3 }, nfMap: [{ cnpj: '1', cod: id, f: 1 }], ...x } });
+  P('Q1', 'Queijo Mussarela', 'Laticínios'); P('H1', 'Alface', 'Hortifrúti'); P('H2', 'Ovo', 'Hortifrúti');
+  P('M1', 'Molho Branco', 'Pré Preparo', { sub: 'Molhos', tipo: 'Pré-preparo' });
+  const it = (n, cod) => ({ n, cod, nome: cod, un: 'KG', q: 2, vUn: 5, v: 10, lotes: [] });
+  ops.push({ col: 'notas', id: ch, obj: { id: ch, num: '88', cnpj: '1', fornNome: 'Atacado', emi: now, vNF: 20, nItens: 2, itens: [it(1, 'Q1'), it(2, 'H1')], mov: now } });
+  await post(ops);
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 1100 }, deviceScaleFactor: 2, serviceWorkers: 'block', acceptDownloads: true });
+  await ctx.route('https://script.google.com/**', async route => { const r = await route.fetch({ url: route.request().url().replace('https://script.google.com', 'http://localhost:8080') }); route.fulfill({ response: r, headers: { ...r.headers(), 'access-control-allow-origin': '*' } }); });
+  const A = await ctx.newPage(); A.setDefaultTimeout(8000);
+  A.on('pageerror', e => { console.log('PAGEERROR', e.message); process.exitCode = 1; });
+  const etq = async () => { await sleep(1200); const s = await (await fetch('http://localhost:8080/__sheets')).json(); return (s.etiquetas || []).slice(1).filter(r => r[3]).map(r => JSON.parse(r[3])); };
+  const dias = e => Math.round((e.val - e.man) / D);
+  await A.goto(link); await A.waitForSelector('#conn[hidden]', { state: 'attached' }); await sleep(1800);
+  if (!(await A.locator('#qDlg[open]').count())) await A.click('#quem');
+  await A.click('#qLista button:has-text("Carla")'); await sleep(400);
+  const escolhe = async n => { if (await A.locator('#pkTroca').isVisible()) await A.click('#pkTroca'); await A.fill('#pkQ', n); await sleep(200); await A.click(`#pkL button:has-text("${n}")`); await sleep(200); await A.fill('#eQtd', '2'); };
+  await A.click('#eOri button[data-o="recebimento"]');
+  await escolhe('Queijo');
+  ok(await A.locator('#eAbW').isVisible() && await A.locator('#fv').isVisible(), 'queijo: mostra a escolha e pede a data da embalagem');
+  await A.screenshot({ path: OUT + '/fechado-1.png' });
+  await A.click('#eSo'); ok((await etq()).length === 0 && (await A.textContent('#toast')).includes('data da embalagem'), 'queijo fechado sem data não salva');
+  await A.fill('#fvTxt', '10/10/2030'); await sleep(200); await A.click('#eSo'); let e = await etq();
+  ok(e.length === 1 && new Date(e[0].val).getFullYear() === 2030 && e[0].origem === 'recebimento', 'queijo fechado guarda a data da embalagem');
+  await escolhe('Queijo'); await A.click('#eAb button[data-ab="1"]'); await sleep(200);
+  ok(await A.locator('#fv').isHidden() && (await A.textContent('#eManL')) === 'Manipulação', 'queijo aberto usa o prazo da casa');
+  await A.screenshot({ path: OUT + '/fechado-2.png' });
+  await A.click('#eSo'); e = await etq(); let n = e.find(x => x.origem === 'producao'); ok(e.length === 2 && n && dias(n) === 3, 'queijo aberto sai com 3 dias e como manipulação');
+  await escolhe('Alface'); ok((await A.textContent('#fvTit')).startsWith('Validade opcional'), 'alface inteira: validade opcional');
+  await A.click('#eSo'); e = await etq(); n = e.find(x => x.pid === 'H1'); ok(n && !n.val, 'alface inteira salva sem validade');
+  await escolhe('Ovo'); await A.click('#eSo'); ok(!(await etq()).some(x => x.pid === 'H2'), 'ovo pede a data da cartela');
+  await A.evaluate(() => document.querySelector('#eNfBtn').click()); await sleep(300); await A.click('#nfB button[data-nf]'); await sleep(300);
+  await A.click('#nfB button[data-salva="0"]'); ok(!(await etq()).some(x => x.nf === '88') && (await A.textContent('#toast')).includes('Mussarela'), 'nota: queijo sem data não entra com 3 dias');
+  await A.locator('.nfi').nth(0).locator('[data-k=val]').fill('10102030'); await A.click('#nfB button[data-salva="0"]'); e = (await etq()).filter(x => x.nf === '88');
+  ok(e.some(x => x.pid === 'Q1' && new Date(x.val).getFullYear() === 2030) && e.some(x => x.pid === 'H1' && !x.val), 'nota: queijo com a data, alface sem validade');
+  await A.click('#eOri button[data-o="producao"]'); await escolhe('Molho Branco'); ok(await A.locator('#eAbW').isHidden(), 'produção não mostra a escolha');
+  await A.click('#eSo'); n = (await etq()).find(x => x.pid === 'M1'); ok(n && dias(n) === 3, 'produção continua com o prazo do cadastro');
+  await browser.close();
+})();

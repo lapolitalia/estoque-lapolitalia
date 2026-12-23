@@ -25,6 +25,8 @@ function localDe(p,cons){p=p||{};const pad=p.pad||'resfriado';cons=cons||pad;
   if(ehLimp(p.grupo))return'limp';if(p.grupo==='Embalagens')return'emb';
   return LCONS[cons]||'secos'}
 const semValOk=p=>!!p&&(ehLimp(p.grupo)||p.grupo==='Embalagens');
+// hortifrúti inteiro (menos ovo, que traz a data na cartela) também pode ficar sem validade no recebimento
+const semValRec=p=>semValOk(p)||!!p&&p.grupo==='Hortifrúti'&&!/^ovos?\b/i.test(p.nome||'');
 const localEtq=e=>localDe(S.prod[e.pid]||{grupo:e.grupo},e.cons);
 const DEFCFG={impressora:'Elgin L42 PRO FULL',balanca:'Urano UR 10000 Light',balMin:2,balE:.1,nome:'Lapolitália',cnpj:'',fone:'',end:'Passo Fundo - RS',resp:'',tam:'60x60',w:60,h:60,folha:'rolo',qr:true,perguntar:true};
 const S={prod:{},etq:{},hist:[],cfg:{...DEFCFG},cons:'resfriado',filtro:'todos',editP:null,loaded:false,all:[],sel:new Set(),ori:'producao',contagens:[],cont:null,online:null};
@@ -138,7 +140,7 @@ function layout(e,cfg){
   B.push({k:'hl'});
   if(e.vo)B.push({k:'row',l:'VAL. ORIGINAL:',v:fd(parseLocal(e.vo+'T00:00')).replace(/\/(\d\d)$/,'/20$1'),fs:6.2,lb:1});
   B.push({k:'row',l:e.origem==='recebimento'?'RECEBIDO EM:':'MANIPULAÇÃO:',v:e.man?fdtL(e.man):'--',fs:6.2,lb:1});
-  if(e.val||!semValOk(e))B.push(alta?{k:'big',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4}:{k:'row',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4,lb:1,vb:1});
+  if(e.val||!semValRec(e))B.push(alta?{k:'big',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4}:{k:'row',l:'VALIDADE:',v:e.val?fdtL(e.val):'--',fs:7.4,lb:1,vb:1});
   if(e.forn)B.push({k:'row',l:'MARCA / FORN.:',v:e.forn,fs:6.2,lb:1});
   if(e.sif)B.push({k:'row',l:'SIF:',v:e.sif,fs:6.2,lb:1});
   if(e.lote)B.push({k:'row',l:'LOTE:',v:e.lote,fs:6.2,lb:1});
@@ -325,16 +327,24 @@ const GICO={'Pré Preparo':'👩‍🍳','Material de Limpeza':'🧽','Produtos 
 const thumb=(p,cls='')=>p&&p.mini?`<img class="th ${cls}" src="${esc(p.mini)}" alt="">`:`<span class="th ${cls}" aria-hidden="true">${(p&&p.grupo===G_PRE&&GICO[p.sub])||GICO[p&&p.grupo]||'🍽️'}</span>`;
 const prodList=()=>Object.values(S.prod).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
 function valPara(p,cons,man){if(!p||!p.val)return null;const v=num(p.val[cons]);if(v==null)return null;return man+(cons==='quente'?v*36e5:v*864e5)}
-function formEtq(){const p=S.prod[$('#eProd').value];return{nome:p?p.nome:'',pid:p?p.id:'',cons:S.cons,qtd:num($('#eQtd').value),un:$('#eUn').value,man:parseLocal($('#eMan').value),val:parseLocal($('#eVal').value),lote:$('#eLote').value.trim(),resp:$('#eResp').value.trim(),forn:$('#eForn').value.trim(),sif:$('#eSif').value.trim(),vo:$('#eVo').value,obs:$('#eObs').value.trim(),origem:S.ori,nf:$('#eNf').value.trim(),grupo:p?(p.grupo||''):'',por:USER}}
+// Os prazos do cadastro valem só para o que é aberto ou manipulado na empresa. No recebimento, o produto chega
+// fechado e usa a data da embalagem, a não ser que a pessoa marque "Aberto ou manipulado aqui".
+const fechado=()=>S.ori==='recebimento'&&!S.aberto;
+const valForm=(p,cons,man)=>fechado()?null:valPara(p,cons,man);
+const semValForm=p=>fechado()?semValRec(p):semValOk(p);
+function abUpd(){const p=S.prod[$('#eProd').value];$('#eAbW').hidden=!(S.ori==='recebimento'&&valPara(p,S.cons,1));if($('#eAbW').hidden)S.aberto=false;
+  for(const b of document.querySelectorAll('#eAb button'))b.classList.toggle('on',(b.dataset.ab==='1')===!!S.aberto);$('#eManL').textContent=fechado()?'Recebido em':'Manipulação'}
+$('#eAb').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.aberto=b.dataset.ab==='1';recalc()});
+function formEtq(){const p=S.prod[$('#eProd').value];return{nome:p?p.nome:'',pid:p?p.id:'',cons:S.cons,qtd:num($('#eQtd').value),un:$('#eUn').value,man:parseLocal($('#eMan').value),val:parseLocal($('#eVal').value),lote:$('#eLote').value.trim(),resp:$('#eResp').value.trim(),forn:$('#eForn').value.trim(),sif:$('#eSif').value.trim(),vo:$('#eVo').value,obs:$('#eObs').value.trim(),origem:fechado()?'recebimento':'producao',nf:$('#eNf').value.trim(),grupo:p?(p.grupo||''):'',por:USER}}
 function pesos(){return $('#ePesW').hidden?[]:$('#ePes').value.split(/;|\s+e\s+|\n/).map(x=>num(x.trim())).filter(x=>x>0)}
 function pesUpd(){const p=S.prod[$('#eProd').value];$('#ePesW').hidden=!(S.ori==='recebimento'&&p&&!p.cx&&['kg','g','L'].includes($('#eUn').value));const ps=pesos();if(ps.length){$('#eCop').value=ps.length;$('#eQtd').value=fnum(Math.round(ps.reduce((a,b)=>a+b,0)/ps.length*1000)/1000)}}
-function recalc(){frescoMan();S.valEd=false;const p=S.prod[$('#eProd').value];pesUpd();$('#eFoto').innerHTML=p?thumb(p):'';const man=parseLocal($('#eMan').value)||Date.now();const v=valPara(p,S.cons,man);if(v)$('#eVal').value=dtLocal(v);else $('#eVal').value=S.fvMs?dtLocal(S.fvMs):'';fvUpd();ficUpd();rdUpd();prev()}
+function recalc(){abUpd();frescoMan();S.valEd=false;const p=S.prod[$('#eProd').value];pesUpd();$('#eFoto').innerHTML=p?thumb(p):'';const man=parseLocal($('#eMan').value)||Date.now();const v=valForm(p,S.cons,man);if(v)$('#eVal').value=dtLocal(v);else $('#eVal').value=S.fvMs?dtLocal(S.fvMs):'';fvUpd();ficUpd();rdUpd();prev()}
 function balAviso(qs,un){const c=S.cfg||{};const kg=qs.map(q=>conv(q,un,'kg')).filter((q,i)=>BASEU[un]&&BASEU[un][0]==='kg');if(!kg.length)return'';const av=[];
   if(c.balMin>0&&kg.some(q=>q<c.balMin-1e-9))av.push(`Abaixo de ${fnum(c.balMin)} kg: a ${c.balanca||'balança'} não pesa com precisão, use uma balança menor.`);
   if(c.balE>0&&kg.some(q=>q>=(c.balMin||0)&&Math.abs(q/c.balE-Math.round(q/c.balE))>1e-6))av.push(`A balança marca de ${fnum(c.balE)} em ${fnum(c.balE)} kg; confira o peso.`);return av.join(' ')}
 function prev(){const e={...formEtq(),cod:'LP7K2QM9'};if(!e.nome)e.nome='Escolha um produto';$('#prev').innerHTML=toSVG(layout(e,S.cfg));const p=S.prod[$('#eProd').value];
-  $('#prevInfo').textContent=`Etiqueta ${S.cfg.w} × ${S.cfg.h} mm`+(p&&!semValOk(p)&&!valPara(p,S.cons,1)?' · este produto não tem prazo cadastrado para '+consN(S.cons).toLowerCase()+', preencha a validade':'');const qs=pesos().length?pesos():(num($('#eQtd').value)>0?[num($('#eQtd').value)]:[]);const ba=balAviso(qs,$('#eUn').value);if(ba)$('#prevInfo').textContent+=' · ⚠ '+ba;
-  const f=formEtq();$('#eLocal').hidden=!p;if(p)$('#eLocal').innerHTML='Guardar em: <b>'+esc(locN(localDe(p,S.cons)))+'</b>';$('#eResumo').innerHTML=!p?'':f.val?`Validade <b>${esc(fdt(f.val))}</b> · lote ${esc(f.lote||'-')}${f.resp?' · '+esc(f.resp):''}`:semValOk(p)?`Sem validade (opcional para este produto) · lote ${esc(f.lote||'-')}${f.resp?' · '+esc(f.resp):''}`:'<b style="color:var(--red)">⚠ Sem validade para esta conservação: abra "Mais opções" e preencha.</b>'}
+  $('#prevInfo').textContent=`Etiqueta ${S.cfg.w} × ${S.cfg.h} mm`+(p&&!fechado()&&!semValOk(p)&&!valPara(p,S.cons,1)?' · este produto não tem prazo cadastrado para '+consN(S.cons).toLowerCase()+', preencha a validade':'');const qs=pesos().length?pesos():(num($('#eQtd').value)>0?[num($('#eQtd').value)]:[]);const ba=balAviso(qs,$('#eUn').value);if(ba)$('#prevInfo').textContent+=' · ⚠ '+ba;
+  const f=formEtq();$('#eLocal').hidden=!p;if(p)$('#eLocal').innerHTML='Guardar em: <b>'+esc(locN(localDe(p,S.cons)))+'</b>';$('#eResumo').innerHTML=!p?'':f.val?`Validade <b>${esc(fdt(f.val))}</b> · lote ${esc(f.lote||'-')}${f.resp?' · '+esc(f.resp):''}`:semValForm(p)?`Sem validade (opcional para este produto) · lote ${esc(f.lote||'-')}${f.resp?' · '+esc(f.resp):''}`:fechado()?'<b style="color:var(--red)">⚠ Falta a data da embalagem.</b>':'<b style="color:var(--red)">⚠ Sem validade para esta conservação: abra "Mais opções" e preencha.</b>'}
 /* manipulação e lote acompanham a hora atual, a não ser que alguém mude à mão */
 S.manEd=false;
 function frescoMan(){if(S.manEd)return;const now=Date.now();$('#eMan').value=dtLocal(now);if(!S.loteEd)$('#eLote').value=fd(now).replace(/\//g,'')}
@@ -383,14 +393,14 @@ function renderEtq(){
   const grp={};for(const p of ps)(grp[p.grupo||p.tipo||'Outros']??=[]).push(p);
   sel.innerHTML=ps.length?'<option value="">Escolha…</option>'+Object.entries(grp).map(([g,a])=>`<optgroup label="${esc(g)}">${a.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup>`).join(''):'<option value="">Cadastre produtos na aba Produtos</option>';
   if(S.prod[cur])sel.value=cur;
-  for(const b of document.querySelectorAll('#eOri button'))b.classList.toggle('on',b.dataset.o===S.ori);nfBtnUpd();$('#eManL').textContent=S.ori==='recebimento'?'Recebido em':'Manipulação';
+  for(const b of document.querySelectorAll('#eOri button'))b.classList.toggle('on',b.dataset.o===S.ori);nfBtnUpd();abUpd();
   $('#eCons').innerHTML=consUso().map(c=>`<button type="button" data-c="${c[0]}" class="${S.cons===c[0]?'on':''}">${c[1]}</button>`).join('');
   $('#respL').innerHTML=equipe().map(p=>`<option value="${esc(p.n)}">`).join('');
   if(!document.activeElement||document.activeElement.id!=='pkQ')renderPk();
   prev();
 }
-$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];fvReset();S.rd=[];rdRender();if(p){S.cons=p.pad||S.cons;if(CONS_OFF.has(S.cons))S.cons='resfriado';$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eRs').value='';S.manEd=false;if(S.ori==='recebimento')$('#eMaisOp').open=true;if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);$('#ePes').value='';if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
-$('#eOri').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.ori=b.dataset.o;if(S.ori==='recebimento')$('#eMaisOp').open=true;renderEtq();ficUpd();pesUpd()});
+$('#eProd').addEventListener('change',()=>{const p=S.prod[$('#eProd').value];S.aberto=false;fvReset();S.rd=[];rdRender();if(p){S.cons=p.pad||S.cons;if(CONS_OFF.has(S.cons))S.cons='resfriado';$('#eUn').value=p.un||'kg';$('#eForn').value='';$('#eSif').value='';$('#eVo').value='';$('#eNf').value='';$('#eRs').value='';S.manEd=false;if(S.ori==='recebimento')$('#eMaisOp').open=true;if(p.qp)$('#eQtd').value=p.qp;$('#eFd').value='';if(p.cx){$('#eCop').value=p.cx;$('#eFd').value=1}}$('#eFdW').hidden=!(p&&p.cx);$('#ePes').value='';if(p&&p.cx)$('#eFdL').textContent=`Fardos/caixas (${p.cx} pacotes cada)`;renderEtq();recalc()});
+$('#eOri').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.ori=b.dataset.o;if(S.ori==='recebimento')$('#eMaisOp').open=true;S.aberto=false;renderEtq();recalc()});
 $('#eCons').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.cons=b.dataset.c;renderEtq();recalc()});
 $('#eMan').addEventListener('change',()=>{S.manEd=true;recalc()});$('#eLote').addEventListener('input',()=>{S.loteEd=true});$('#eVal').addEventListener('input',()=>{S.valEd=true});
 for(const id of['eNf','eQtd','eUn','eVal','eLote','eResp','eForn','eSif','eVo','eObs'])$('#'+id).addEventListener('input',prev);
@@ -421,7 +431,7 @@ function fvSet(ms,origem){S.fvMs=ms;S.fvOcr=origem==='foto';$('#fvTxt').classLis
   if(ms){$('#eVal').value=dtLocal(ms);const d=new Date(ms);$('#eVo').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}else{$('#eVal').value=''}
   prev()}
 function fvReset(){S.fvMs=null;S.fvOcr=false;$('#fvTxt').value='';$('#fvTxt').classList.remove('lido');$('#fvMsg').textContent='';$('#fvOkL').hidden=true;$('#fvOk').checked=false;$('#fvImg').hidden=true;$('#fvImg').removeAttribute('src')}
-function fvUpd(){const p=S.prod[$('#eProd').value];$('#fv').hidden=!(p&&!valPara(p,S.cons,1));$('#fvTit').textContent=semValOk(p)?'Validade opcional: se a embalagem tiver data, tire uma foto ou digite. Senão, deixe em branco.':'Este produto usa a validade da embalagem. Tire uma foto da data ou digite.'}
+function fvUpd(){const p=S.prod[$('#eProd').value];$('#fv').hidden=!(p&&!valForm(p,S.cons,1));$('#fvTit').textContent=semValForm(p)?'Validade opcional: se a embalagem tiver data, tire uma foto ou digite. Senão, deixe em branco.':'Este produto usa a validade da embalagem. Tire uma foto da data ou digite.'}
 $('#fvTxt').addEventListener('input',()=>{const d=$('#fvTxt').value.replace(/\D/g,'').slice(0,8);let v=d;if(d.length>4)v=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);else if(d.length>2)v=d.slice(0,2)+'/'+d.slice(2);$('#fvTxt').value=v;
   let ms=null;if(d.length===8||d.length===6)ms=fimDia(+d.slice(4),+d.slice(2,4),+d.slice(0,2));
   $('#fvMsg').textContent=ms?(ms<Date.now()?'Atenção: esta data já passou. Confira.':'Validade: '+fvTexto(ms)):(d.length>=6?'Data inválida.':'');
@@ -449,12 +459,13 @@ $('#eFd').addEventListener('input',()=>{const p=S.prod[$('#eProd').value];const 
 async function salvarEtq(pdf){
   if(!S.manEd){if(S.valEd||!$('#fv').hidden)frescoMan();else recalc()}
   const f=formEtq();if(!f.pid){toast('Escolha um produto.');return}
-  if(!f.man||(!f.val&&!semValOk(S.prod[f.pid]))){$('#eMaisOp').open=true;toast('Preencha a validade em "Mais opções".');$('#eVal').focus();return}
+  if(f.man&&!f.val&&fechado()&&!semValForm(S.prod[f.pid])){toast('Digite a data da embalagem ou tire uma foto dela.');$('#fvTxt').focus();return}
+  if(!f.man||(!f.val&&!semValForm(S.prod[f.pid]))){$('#eMaisOp').open=true;toast('Preencha a validade em "Mais opções".');$('#eVal').focus();return}
   if(f.val&&f.val<=f.man){toast('A validade precisa ser depois da manipulação.');return}
   if(!$('#fv').hidden&&S.fvOcr&&!$('#fvOk').checked){toast('Confira a data lida da foto e marque "Conferi a data com a embalagem".');$('#fvOkL').scrollIntoView({block:'center'});return}
   const n=Math.max(1,Math.min(200,parseInt($('#eCop').value)||1)),now=Date.now(),list=[];
   // o mesmo formulário salvo de novo em menos de 2,5 s é toque duplo, não outra etiqueta
-  const igual=[f.pid,f.cons,f.qtd,f.un,f.lote,n,$('#ePes').value].join('|');if(S.salvou&&S.salvou.k===igual&&now-S.salvou.t<2500)return;
+  const igual=[f.pid,f.origem,f.cons,f.qtd,f.un,f.lote,n,$('#ePes').value].join('|');if(S.salvou&&S.salvou.k===igual&&now-S.salvou.t<2500)return;
   const ref='LOTE '+f.lote+' '+f.nome;let rd=null;const fontes=[];
   if(!$('#rdW').hidden&&S.rd.length){const qOutU=(f.qtd||0)*n;if(!(qOutU>0)){toast('Preencha a quantidade produzida para calcular o rendimento.');return}rd=consomeRd(ref);rd.qOut=r3(conv(qOutU,f.un,rd.un));rd.perda=rd.qIn>0?Math.round((1-rd.qOut/rd.qIn)*1000)/10:null;rd.custoKg=rd.custo!=null&&rd.qOut>0?Math.round(rd.custo/rd.qOut*100)/100:null;for(const x of rd.ins)fontes.push({cod:x.cod,q:x.q})}
   const pl=planoFicha(),usaFicha=pl&&!pl.sem&&$('#ficOk').checked&&!$('#fic').hidden;let fich=null;if(usaFicha){fich=consomeFicha(pl,ref,rd?new Set(rd.ins.map(x=>x.pid)):null);for(const x of fich)fontes.push(...x.fontes);const c=fich.reduce((s,x)=>s+(x.custo||0),0)+(rd&&rd.custo||0);f.ficha={itens:fich,custo:Math.round(c*100)/100,parcial:pl.fora>0||fich.some(x=>x.custo==null)};if(!f.ficha.parcial||c>0)f.custoUn=Math.round(c/pl.tot*conv(1,f.un,pl.p.un)*100)/100}
@@ -756,7 +767,7 @@ function nfRender(){const n=L.nf[S.nfAt];$('#nfT').textContent=`${nomeNF(n.cnpj,
     (!r.on?'':`<label>Produto do app</label><input list="insL" data-k="prod" value="${esc(p?S.insRev.get(p.id)||p.nome:'')}" placeholder="Escolha o produto da lista">`+(!p?'':`<div class="row"><div><label>1 ${esc(it.un)} = quantos ${esc(p.un)}?</label><input data-k="f" inputmode="decimal" value="${r.f!=null?esc(fnum(r.f)):''}"></div><div><label>Conservação</label><select data-k="cons">${CONS.map(c=>`<option value="${c[0]}" ${c[0]===r.cons?'selected':''}>${c[1]}</option>`).join('')}</select></div></div>
     <p class="note">Guardar em: <b>${esc(locN(localDe(p,r.cons)))}</b></p>
     <label>${esc(p.un)} em cada etiqueta (separe com ;)${r.f>0?` · nota: ${esc(fnum(r3(it.q*r.f))+' '+p.un)}`:''}</label><input data-k="pes" inputmode="decimal" value="${esc(r.pes)}"><div class="aviso" data-av>${nfAviso(r)}</div>
-    <div class="row"><div><label>Lote</label><input data-k="lote" value="${esc(r.lote)}"></div><div><label>Validade${valPara(p,r.cons,1)?' (vazio = prazo do produto)':semValOk(p)?' (opcional)':''}</label><input data-k="val" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${esc(r.valTxt)}"></div></div>`))+`</div>`}).join('')+
+    <div class="row"><div><label>Lote</label><input data-k="lote" value="${esc(r.lote)}"></div><div><label>Validade${semValRec(p)?' (opcional)':' da embalagem'}</label><input data-k="val" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${esc(r.valTxt)}"></div></div>`))+`</div>`}).join('')+
   nfChkHtml()+`<div class="nfs"><div class="acts" style="margin-top:0"><button type="button" class="pri" data-salva="1">Salvar e baixar PDF</button><button type="button" data-salva="0">Só salvar no estoque</button></div><p class="note" id="nfTot"></p></div>`;nfTot()}
 /* conferência da entrega: checklist rápido + nota do fornecedor */
 const CHK=[['temp','🌡️ Chegou na temperatura certa'],['emb','📦 Embalagens fechadas e limpas'],['val','📅 Validades boas'],['qtd','⚖️ Quantidade igual à nota'],['hora','🕗 Chegou no horário combinado']];
@@ -803,7 +814,7 @@ async function nfSalvar(pdf){const n=L.nf[S.nfAt];if(!n)return;if(n.recebida){to
     if(!(r.f>0)){toast(`Preencha quantos ${p.un} tem 1 ${r.it.un} em: ${r.it.nome}`);return}
     const ps=nfQts(r);if(!ps.length){toast('Preencha as quantidades das etiquetas de: '+p.nome);return}if(ps.length>200){toast('Muitas etiquetas em '+p.nome+' (máximo 200).');return}
     const vt=r.valTxt?parseDia(r.valTxt):null;if(r.valTxt&&!vt){toast('Validade inválida em: '+p.nome);return}
-    const val=vt||valPara(p,r.cons,now);if(!val&&!semValOk(p)){toast('Falta a validade de: '+p.nome);return}if(val&&val<=now){toast('A validade de '+p.nome+' já passou. Confira a data.');return}
+    const val=vt;if(!val&&!semValRec(p)){toast('Falta a validade de: '+p.nome);return}if(val&&val<=now){toast('A validade de '+p.nome+' já passou. Confira a data.');return}
     const custoUn=Math.round(r.it.vUn/r.f*100)/100;
     for(const q of ps){const id='LP'+uid();list.push({nome:p.nome,pid:p.id,cons:r.cons,qtd:q,un:p.un,man:now,val,lote:r.lote.trim(),resp,forn:nomeNF(n.cnpj,n.fornNome),sif:'',vo:vt?isoDia(vt):'',obs:'',origem:'recebimento',nf:n.num,nfChave:n.id,grupo:p.grupo||'',por:USER,preco:Math.round(custoUn*q*100)/100,custoUn,id,cod:id,status:'ativo',criado:now,mov:now})}
     const base=prodUp[p.id]||p;prodUp[p.id]={...base,nfMap:[...(base.nfMap||[]).filter(x=>!(x.cnpj===n.cnpj&&x.cod===r.it.cod)),{cnpj:n.cnpj,cod:r.it.cod,f:r.f}],mov:now}}

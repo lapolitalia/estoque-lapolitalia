@@ -59,9 +59,9 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   const n0 = (await linhas('etiquetas')).length;
   await A.fill('[data-k=val]', '01012026'); await A.click('[data-salva="0"]'); await sleep(800);
   ok((await linhas('etiquetas')).length === n0 && /já passou/.test(await A.textContent('#toast')), 'nota com validade vencida não é salva');
-  await A.fill('[data-k=val]', ''); await A.click('[data-salva="0"]'); await sleep(1000);
+  await A.fill('[data-k=val]', '10102030'); await A.click('[data-salva="0"]'); await sleep(1000);
   ok((await linhas('etiquetas')).length === n0 + 1, 'nota recebida no primeiro aparelho');
-  await atualiza(B); await B.click('[data-salva="0"]'); await sleep(1000);
+  await atualiza(B); await B.fill('[data-k=val]', '10102030'); await B.click('[data-salva="0"]'); await sleep(1000);
   ok((await linhas('etiquetas')).length === n0 + 1 && /já foi recebida/.test(await B.textContent('#toast')), 'a mesma nota não entra duas vezes');
   // nota do fornecedor continua por 90 dias
   ok(await A.evaluate(ch => !!JSON.parse(localStorage.getItem('lapo-cache-v2')).nf[ch], N2), 'conferência de 12 dias atrás continua no aparelho');

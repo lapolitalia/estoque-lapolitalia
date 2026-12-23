@@ -39,6 +39,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(await A.locator('#nfChk button.nao').count() === 2, '2 respostas "Não" marcadas');
   await A.screenshot({ path: OUT + '/entrega-checklist.png' , fullPage: false});
   await A.locator('#nfChk').screenshot({ path: OUT + '/entrega-checklist-card.png' });
+  for (const i of await A.locator("#nfB [data-k=val]").all()) await i.fill("10102030");
   await A.click('#nfB button[data-salva="0"]'); await sleep(1500);
   const sheets = await (await fetch('http://localhost:8080/__sheets')).json();
   const nota = (sheets.notas || []).map(r => { try { return JSON.parse(r[3]) } catch { return null } }).find(o => o && o.num === '101');
