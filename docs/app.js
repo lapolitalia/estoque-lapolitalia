@@ -25,8 +25,8 @@ function localDe(p,cons){p=p||{};const pad=p.pad||'resfriado';cons=cons||pad;
   if(ehLimp(p.grupo))return'limp';if(p.grupo==='Embalagens')return'emb';
   return LCONS[cons]||'secos'}
 const semValOk=p=>!!p&&(ehLimp(p.grupo)||p.grupo==='Embalagens');
-// hortifrúti inteiro (menos ovo, que traz a data na cartela) também pode ficar sem validade no recebimento
-const semValRec=p=>semValOk(p)||!!p&&p.grupo==='Hortifrúti'&&!/^ovos?\b/i.test(p.nome||'');
+// hortifrúti inteiro e ovo na casca também pode ficar sem validade no recebimento
+const semValRec=p=>semValOk(p)||!!p&&p.grupo==='Hortifrúti';
 const localEtq=e=>localDe(S.prod[e.pid]||{grupo:e.grupo},e.cons);
 const DEFCFG={impressora:'Elgin L42 PRO FULL',balanca:'Urano UR 10000 Light',balMin:2,balE:.1,nome:'Lapolitália',cnpj:'',fone:'',end:'Passo Fundo - RS',resp:'',tam:'60x60',w:60,h:60,folha:'rolo',qr:true,perguntar:true};
 const S={prod:{},etq:{},hist:[],cfg:{...DEFCFG},cons:'resfriado',filtro:'todos',editP:null,loaded:false,all:[],sel:new Set(),ori:'producao',contagens:[],cont:null,online:null};

@@ -19,7 +19,7 @@ A tela Estoque separa insumos comprados de manipulados na cozinha pelo campo Tip
 Os grupos Material de Limpeza e Embalagens não exigem validade (etiqueta e nota). Sem data, o item nunca conta como vencido.
 Teste: `node test/sem-validade-e2e.js <link de conexão> <chave>`.
 
-Os prazos do cadastro valem só para o que é aberto ou manipulado na empresa. No recebimento (manual ou por nota), o produto fechado usa a data da embalagem, e hortifrúti inteiro, menos ovo, pode ficar sem validade. Para etiquetar um insumo aberto, escolha Recebimento > "Aberto ou manipulado aqui".
+Os prazos do cadastro valem só para o que é aberto ou manipulado na empresa. No recebimento (manual ou por nota), o produto fechado usa a data da embalagem, e hortifrúti inteiro, inclusive ovo, pode ficar sem validade. Para etiquetar um insumo aberto, escolha Recebimento > "Aberto ou manipulado aqui".
 Teste: `node test/fechado-e2e.js <link de conexão> <chave>`.
 
 Revisão geral de 22/12/2026 (toque duplo, etiqueta em gramas, nota recebida duas vezes, validade vencida e outros): `node test/revisao-e2e.js <link de conexão> <chave>`.
