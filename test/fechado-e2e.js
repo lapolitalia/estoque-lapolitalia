@@ -39,7 +39,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await A.click('#eSo'); e = await etq(); let n = e.find(x => x.origem === 'producao'); ok(e.length === 2 && n && dias(n) === 3, 'queijo aberto sai com 3 dias e como manipulação');
   await escolhe('Alface'); ok((await A.textContent('#fvTit')).startsWith('Validade opcional'), 'alface inteira: validade opcional');
   await A.click('#eSo'); e = await etq(); n = e.find(x => x.pid === 'H1'); ok(n && !n.val, 'alface inteira salva sem validade');
-  await escolhe('Ovo'); await A.click('#eSo'); ok(!(await etq()).some(x => x.pid === 'H2'), 'ovo pede a data da cartela');
+  await escolhe('Ovo'); await A.click('#eSo'); n = (await etq()).find(x => x.pid === 'H2'); ok(n && !n.val, 'ovo na casca salvo sem validade');
   await A.evaluate(() => document.querySelector('#eNfBtn').click()); await sleep(300); await A.click('#nfB button[data-nf]'); await sleep(300);
   await A.click('#nfB button[data-salva="0"]'); ok(!(await etq()).some(x => x.nf === '88') && (await A.textContent('#toast')).includes('Mussarela'), 'nota: queijo sem data não entra com 3 dias');
   await A.locator('.nfi').nth(0).locator('[data-k=val]').fill('10102030'); await A.click('#nfB button[data-salva="0"]'); e = (await etq()).filter(x => x.nf === '88');
