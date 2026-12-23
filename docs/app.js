@@ -118,6 +118,18 @@ const cv=document.createElement('canvas').getContext('2d');
 const PT=0.3528;
 const tw=(t,fs,b)=>{cv.font=(b?'bold ':'')+'100px Arial,Helvetica,sans-serif';return cv.measureText(t).width/100*fs*PT};
 function fitLine(t,fs,b,w){let f=fs;while(f>4&&tw(t,f,b)>w)f-=.25;if(tw(t,f,b)<=w)return[t,f];let s=t;while(s.length>1&&tw(s+'…',f,b)>w)s=s.slice(0,-1);return[s+'…',f]}
+// nome na etiqueta: até 3 linhas do mesmo tamanho, na altura de 2 linhas cheias, evitando separar "c/ Sal", "14,5 kg" ou "(tira c/ 50 un)"
+function quebraNome(nome,fs,w){const a=quebraEm(nome,fs,w,true),b=quebraEm(nome,fs,w,false);return a.fs>=b.fs*.95?a:b}
+function quebraEm(nome,fs,w,junta){
+  const gr=[];for(const p of nome.split(/\s+/)){const u=gr[gr.length-1];
+    if(u&&(/(^|\s)\(?(C\/|S\/|P\/)$/.test(u)||(junta&&(/(^|\s)(DE|DA|DO|EM|E|A|COM|SEM|PARA)$/.test(u)||/^\([^)]*$/.test(u)))||(/\d$/.test(u)&&/^(KG|G|L|ML|CM|M|UN|X)\)?$/.test(p))))gr[gr.length-1]+=' '+p;else gr.push(p)}
+  const cabe=ls=>Math.min(fs,ls.length>1?2*fs/ls.length:fs,...ls.map(l=>fs*w/tw(l,fs,1)));
+  const sobra=ls=>{const t=ls.map(l=>tw(l,fs,1));return Math.max(...t)-Math.min(...t)};
+  const J=(a,b)=>gr.slice(a,b).join(' '),n=gr.length;let r={ls:[J(0,n)],fs:cabe([J(0,n)])};if(r.fs>=fs)return r;
+  const testa=(ls,ganho)=>{const f=cabe(ls);if(f>r.fs*ganho||(ls.length===r.ls.length&&(f>r.fs+.01||(f>r.fs-.01&&sobra(ls)<sobra(r.ls)))))r={ls,fs:f}};
+  for(let i=1;i<n;i++)testa([J(0,i),J(i,n)],1);
+  for(let i=1;i<n;i++)for(let k=i+1;k<n;k++)testa([J(0,i),J(i,k),J(k,n)],1.15);
+  return r}
 function layout(e,cfg){
   const W=+cfg.w||60,H=+cfg.h||60,m=W<45?1.6:2.4,full=W-2*m,P=[],qrOn=cfg.qr!==false,alta=H/W>=1.2;
   const B=[];
@@ -151,9 +163,9 @@ function layout(e,cfg){
   B.forEach(b=>{if(b.fs)b.fs*=kB});F.forEach(f=>{if(f.fs)f.fs*=k});
   let y=m;
   for(const b of B){
-    if(b.k==='title'){const words=b.t.split(/\s+/);let a='',out=[];for(const w of words){const tr=a?a+' '+w:w;if(tw(tr,b.fs,1)<=full||!a)a=tr;else{out.push(a);a=w}}out.push(a);if(out.length>2)out=[out[0],out.slice(1).join(' ')];
-      for(const s of out){const[t,f]=fitLine(s,b.fs,1,full);P.push({t:'text',x:m,y:y+f*PT*.92,fs:f,b:1,s:t});y+=b.fs*PT*1.18}
-      if(out.length===1)y+=b.fs*PT*.25;y+=b.fs*PT*.15;continue}
+    if(b.k==='title'){const{ls,fs}=quebraNome(b.t,b.fs,full),alto=b.fs*PT*1.18*(ls.length>1?2:1);
+      ls.forEach((l,i)=>{const[t,f]=fitLine(l,fs,1,full);P.push({t:'text',x:m,y:y+i*fs*PT*1.18+f*PT*.92,fs:f,b:1,s:t})});y+=alto;
+      if(ls.length===1)y+=b.fs*PT*.25;y+=b.fs*PT*.15;continue}
     if(b.k==='hl'){y+=hlH*.35;P.push({t:'hl',x:m,w:full,y});y+=hlH*.65;continue}
     if(b.k==='big'){const lf=b.fs*.7;P.push({t:'text',x:m,y:y+lf*PT*.95,fs:lf,b:1,s:b.l});y+=lf*PT*LH;const[t,f]=fitLine(b.v,b.fs,1,full);P.push({t:'text',x:m,y:y+f*PT*.95,fs:f,b:1,s:t});y+=b.fs*PT*LH;continue}
     if(b.k==='text'){const[t,f]=fitLine(b.t,b.fs,0,full);P.push({t:'text',x:m,y:y+f*PT*.95,fs:f,b:0,s:t});y+=b.fs*PT*LH;continue}
