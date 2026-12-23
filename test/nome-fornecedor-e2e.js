@@ -41,6 +41,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(lista.includes('BRIANCINI & CIA'), 'nota sem cadastro mostra o nome da nota, limpo');
   await A.locator('#nfB button[data-nf]', { hasText: '901' }).click(); await sleep(300);
   ok((await A.innerText('#nfT')).startsWith('Stock Center'), 'título da nota usa o nome do cadastro');
+  for (const i of await A.locator("#nfB [data-k=val]").all()) await i.fill("10102030");
   await A.click('#nfB button[data-salva="0"]'); await sleep(1500);
   const sh = await (await fetch('http://localhost:8080/__sheets')).json();
   const e = sh.etiquetas.slice(1).map(r => JSON.parse(r[3])).find(x => x.nf === '901');
